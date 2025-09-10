@@ -1,0 +1,526 @@
+@using SportsFieldBookingManagementWebsite.Services
+@model List<FieldInfo>
+@{
+    ViewData["Title"] = "Tìm Kiếm & Lọc Sân Bóng";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <!-- Header với tiêu đề và thanh tìm kiếm -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <h2 class="text-primary mb-3">Tìm Kiếm & Lọc Sân Bóng</h2>
+                    <div class="search-container">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="fas fa-search text-muted"></i>
+                            </span>
+                            <input type="text" class="form-control border-start-0" 
+                                   id="searchInput" 
+                                   placeholder="Tìm kiếm theo tên, địa chỉ...">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="filters-container">
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <select class="form-select form-select-sm" id="fieldTypeFilter">
+                                    <option value="">Tất cả loại sân</option>
+                                    <option value="Sân 5">Sân 5</option>
+                                    <option value="Sân 7">Sân 7</option>
+                                    <option value="Sân 11">Sân 11</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <select class="form-select form-select-sm" id="surfaceTypeFilter">
+                                    <option value="">Tất cả mặt sân</option>
+                                    <option value="Cỏ Tự Nhiên">Cỏ Tự Nhiên</option>
+                                    <option value="Cỏ Nhân Tạo">Cỏ Nhân Tạo</option>
+                                    <option value="Futsal">Futsal</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-2">
+                            <div class="col-md-6">
+                                <select class="form-select form-select-sm" id="priceFilter">
+                                    <option value="">Tất cả mức giá</option>
+                                    <option value="Dưới 250k">Dưới 250k</option>
+                                    <option value="250k - 400k">250k - 400k</option>
+                                    <option value="Trên 400k">Trên 400k</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <select class="form-select form-select-sm" id="sortFilter">
+                                    <option value="">Tên A-Z</option>
+                                    <option value="price-asc">Giá tăng dần</option>
+                                    <option value="price-desc">Giá giảm dần</option>
+                                    <option value="rating-desc">Đánh giá cao nhất</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-md-12 text-end">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="clearFilters">
+                                    <i class="fas fa-times"></i> Xóa tất cả bộ lọc
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kết quả tìm kiếm -->
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <p class="text-muted mb-0">
+                        <i class="fas fa-search me-2"></i>Tìm thấy <span id="resultCount">@Model.Count</span> sân bóng
+                    </p>
+                </div>
+            </div>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <!-- Danh sách sân bóng -->
+            <div class="row" id="fieldsContainer">
+                @foreach (var field in Model)
+                {
+                    <div class="col-md-6 col-lg-4 mb-4 field-item" 
+                         data-field-id="@field.FieldId"
+                         data-field-name="@field.Name.ToLower()"
+                         data-field-location="@field.Location.ToLower()"
+                         data-field-type="@field.FieldType"
+                         data-surface-type="@field.SurfaceType"
+                         data-price="@field.Price">
+                        <div class="card h-100 field-card">
+                            <div class="card-img-top-container">
+                                <img src="@(string.IsNullOrEmpty(field.ImageUrl) ? "/images/default-field.jpg" : field.ImageUrl)" 
+                                     class="card-img-top" alt="@field.Name" 
+                                     onerror="this.src='/images/default-field.jpg'">
+                                <div class="field-tags">
+                                    <span class="badge bg-primary">@field.FieldType</span>
+                                    <span class="badge bg-success">@field.SurfaceType</span>
+                                    <span class="badge bg-warning text-dark">
+                                        @if (field.Price < 250000)
+                                        {
+                                            <text>Dưới 250k</text>
+                                        }
+                                        else if (field.Price <= 400000)
+                                        {
+                                            <text>250k - 400k</text>
+                                        }
+                                        else
+                                        {
+                                            <text>Trên 400k</text>
+                                        }
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">@field.Name</h5>
+                                <p class="card-text text-muted">@field.Description</p>
+                                
+                                <div class="field-location mb-3">
+                                    <p class="text-muted mb-1">
+                                        <i class="fas fa-map-marker-alt me-2"></i>@field.Location
+                                    </p>
+                                </div>
+
+                                <div class="field-rating mb-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="rating-stars">
+                                            @for (int i = 1; i <= 5; i++)
+                                            {
+                                                if (i <= field.AverageRating)
+                                                {
+                                                    <i class="fas fa-star text-warning"></i>
+                                                }
+                                                else if (i - field.AverageRating < 1)
+                                                {
+                                                    <i class="fas fa-star-half-alt text-warning"></i>
+                                                }
+                                                else
+                                                {
+                                                    <i class="far fa-star text-warning"></i>
+                                                }
+                                            }
+                                        </div>
+                                        <small class="text-muted">@field.AverageRating.ToString("F1") (@field.ReviewCount đánh giá)</small>
+                                    </div>
+                                </div>
+
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="text-primary fw-bold fs-5">@field.Price.ToString("N0") ₫ / khung giờ</span>
+                                    </div>
+                                    <div class="d-grid">
+                                        <a class="btn btn-outline-primary mb-2" href="@Url.Action("FieldDetail","Booking", new { id = field.FieldId })">
+                                            <i class="fas fa-info-circle me-2"></i>Xem chi tiết
+                                        </a>
+                                        <button class="btn btn-success select-field-btn" 
+                                                onclick="selectField(@field.FieldId)">
+                                            <i class="fas fa-calendar-plus me-2"></i>Đặt Sân
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Hướng dẫn đặt lịch -->
+            <div class="row mt-5">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Hướng dẫn đặt lịch</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row text-center">
+                                <div class="col-md-3">
+                                    <div class="step-item">
+                                        <div class="step-number">1</div>
+                                        <h6>Chọn sân</h6>
+                                        <p class="text-muted">Chọn sân phù hợp với nhu cầu</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="step-item">
+                                        <div class="step-number">2</div>
+                                        <h6>Chọn thời gian</h6>
+                                        <p class="text-muted">Xem lịch trống và đặt khung giờ</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="step-item">
+                                        <div class="step-number">3</div>
+                                        <h6>Thêm phụ kiện</h6>
+                                        <p class="text-muted">Chọn bóng, áo, nước uống</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="step-item">
+                                        <div class="step-number">4</div>
+                                        <h6>Thanh toán</h6>
+                                        <p class="text-muted">Hoàn tất đặt lịch</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function selectField(fieldId) {
+            window.location.href = `/Booking/SelectField/${fieldId}`;
+        }
+
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            $('.alert').fadeOut('slow');
+        }, 5000);
+
+        // Hover effect for field cards
+        $('.field-card').hover(
+            function() {
+                $(this).find('.field-overlay').fadeIn();
+            },
+            function() {
+                $(this).find('.field-overlay').fadeOut();
+            }
+        );
+
+        // Search and filter functionality
+        $(document).ready(function() {
+            const searchInput = $('#searchInput');
+            const fieldTypeFilter = $('#fieldTypeFilter');
+            const surfaceTypeFilter = $('#surfaceTypeFilter');
+            const priceFilter = $('#priceFilter');
+            const sortFilter = $('#sortFilter');
+            const clearFiltersBtn = $('#clearFilters');
+            const fieldsContainer = $('#fieldsContainer');
+            const resultCount = $('#resultCount');
+
+            function filterFields() {
+                const searchTerm = searchInput.val().toLowerCase();
+                const fieldType = fieldTypeFilter.val();
+                const surfaceType = surfaceTypeFilter.val();
+                const priceRange = priceFilter.val();
+                const sortBy = sortFilter.val();
+
+                let visibleCount = 0;
+                const fieldItems = $('.field-item');
+
+                fieldItems.each(function() {
+                    const item = $(this);
+                    const fieldName = item.data('field-name');
+                    const fieldLocation = item.data('field-location');
+                    const itemFieldType = item.data('field-type');
+                    const itemSurfaceType = item.data('surface-type');
+                    const itemPrice = item.data('price');
+
+                    let show = true;
+
+                    // Search filter
+                    if (searchTerm && !fieldName.includes(searchTerm) && !fieldLocation.includes(searchTerm)) {
+                        show = false;
+                    }
+
+                    // Field type filter
+                    if (fieldType && itemFieldType !== fieldType) {
+                        show = false;
+                    }
+
+                    // Surface type filter
+                    if (surfaceType && itemSurfaceType !== surfaceType) {
+                        show = false;
+                    }
+
+                    // Price filter
+                    if (priceRange) {
+                        if (priceRange === 'Dưới 250k' && itemPrice >= 250000) {
+                            show = false;
+                        } else if (priceRange === '250k - 400k' && (itemPrice < 250000 || itemPrice > 400000)) {
+                            show = false;
+                        } else if (priceRange === 'Trên 400k' && itemPrice <= 400000) {
+                            show = false;
+                        }
+                    }
+
+                    if (show) {
+                        item.show();
+                        visibleCount++;
+                    } else {
+                        item.hide();
+                    }
+                });
+
+                resultCount.text(visibleCount);
+
+                // Sort fields
+                if (sortBy) {
+                    const visibleItems = fieldItems.filter(':visible').get();
+                    visibleItems.sort(function(a, b) {
+                        const aPrice = $(a).data('price');
+                        const bPrice = $(b).data('price');
+                        const aName = $(a).data('field-name');
+                        const bName = $(b).data('field-name');
+                        const aRating = parseFloat($(a).find('.rating-stars').next().text().split('(')[0]);
+                        const bRating = parseFloat($(b).find('.rating-stars').next().text().split('(')[0]);
+
+                        switch(sortBy) {
+                            case 'price-asc':
+                                return aPrice - bPrice;
+                            case 'price-desc':
+                                return bPrice - aPrice;
+                            case 'rating-desc':
+                                return bRating - aRating;
+                            default:
+                                return aName.localeCompare(bName);
+                        }
+                    });
+
+                    visibleItems.forEach(function(item) {
+                        fieldsContainer.append(item);
+                    });
+                }
+            }
+
+            // Event listeners
+            searchInput.on('input', filterFields);
+            fieldTypeFilter.on('change', filterFields);
+            surfaceTypeFilter.on('change', filterFields);
+            priceFilter.on('change', filterFields);
+            sortFilter.on('change', filterFields);
+
+            clearFiltersBtn.on('click', function() {
+                searchInput.val('');
+                fieldTypeFilter.val('');
+                surfaceTypeFilter.val('');
+                priceFilter.val('');
+                sortFilter.val('');
+                filterFields();
+            });
+        });
+    </script>
+}
+
+<style>
+    .field-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        cursor: pointer;
+        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .field-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+
+    .card-img-top-container {
+        position: relative;
+        overflow: hidden;
+        height: 200px;
+    }
+
+    .card-img-top {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .field-card:hover .card-img-top {
+        transform: scale(1.05);
+    }
+
+    .field-tags {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .field-tags .badge {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+    }
+
+    .search-container {
+        margin-bottom: 20px;
+    }
+
+    .search-container .input-group {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        border-radius: 25px;
+        overflow: hidden;
+    }
+
+    .search-container .form-control {
+        border: none;
+        padding: 12px 20px;
+        font-size: 16px;
+    }
+
+    .search-container .form-control:focus {
+        box-shadow: none;
+        border: none;
+    }
+
+    .search-container .input-group-text {
+        border: none;
+        padding: 12px 15px;
+    }
+
+    .filters-container {
+        padding-top: 20px;
+    }
+
+    .filters-container .form-select {
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        font-size: 14px;
+        padding: 8px 12px;
+    }
+
+    .filters-container .form-select:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+    }
+
+    .step-item {
+        padding: 20px 10px;
+    }
+
+    .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(45deg, #007bff, #0056b3);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        margin: 0 auto 15px;
+    }
+
+    .rating-stars {
+        font-size: 14px;
+    }
+
+    .field-location {
+        border-top: 1px solid #eee;
+        border-bottom: 1px solid #eee;
+        padding: 10px 0;
+    }
+
+    .field-location p {
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .select-field-btn {
+        border-radius: 8px;
+        padding: 10px 20px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .select-field-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn-success {
+        background: linear-gradient(45deg, #28a745, #20c997);
+        border: none;
+    }
+
+    .btn-success:hover {
+        background: linear-gradient(45deg, #218838, #1e7e34);
+        transform: translateY(-2px);
+    }
+
+    .text-primary {
+        color: #007bff !important;
+    }
+
+    .badge.bg-primary {
+        background-color: #007bff !important;
+    }
+
+    .badge.bg-success {
+        background-color: #28a745 !important;
+    }
+
+    .badge.bg-warning {
+        background-color: #ffc107 !important;
+        color: #212529 !important;
+    }
+</style>

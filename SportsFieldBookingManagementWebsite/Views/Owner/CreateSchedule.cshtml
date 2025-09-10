@@ -1,0 +1,1080 @@
+@using SportsFieldBookingManagementWebsite.ViewModels
+@model ScheduleViewModel
+@{
+    ViewData["Title"] = "Quản lý lịch trình";
+    Layout = "_OwnerLayout";
+}
+
+<div class="container">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="h4 mb-1 text-gray-800">
+                <i class="fas fa-calendar-alt me-2"></i>Quản Lý Lịch Trình cho @Model.FieldName
+            </h2>
+            <p class="text-muted mb-0 small">Thiết lập khung giờ và ngày cụ thể có sẵn cho sân bóng này</p>
+        </div>
+        <a href="@Url.Action("Fields", "Owner")" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>Quay Lại Quản Lý
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-md-10">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <form id="scheduleForm" method="post" action="@Url.Action("CreateSchedule", "Owner")">
+                <input type="hidden" name="FieldId" value="@Model.FieldId" />
+                
+                <!-- Time Slot Sections -->
+                <div id="timeSlotsContainer">
+                    @for (int i = 0; i < Model.TimeSlots.Count; i++)
+                    {
+                        var timeSlot = Model.TimeSlots[i];
+                        <div class="time-slot-card mb-4" data-index="@i">
+                            <div class="card border-primary shadow-sm">
+                                <div class="card-header bg-primary text-white py-3">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-clock me-2"></i>Khung Giờ @(i + 1)
+                                    </h6>
+                                </div>
+                                <div class="card-body py-4">
+                                    <input type="hidden" name="TimeSlots[@i].TimeSlotId" value="@timeSlot.TimeSlotId" />
+                                    <input type="hidden" name="TimeSlots[@i].IsActive" value="true" />
+                                    
+                                                                         <!-- Time Inputs -->
+                                     <div class="row mb-4">
+                                         <div class="col-md-4">
+                                             <label class="form-label mb-2">Giờ Bắt Đầu</label>
+                                             <div class="input-group">
+                                                 <span class="input-group-text">
+                                                     <i class="fas fa-clock"></i>
+                                                 </span>
+                                                 <input type="time" class="form-control" name="TimeSlots[@i].StartTime" 
+                                                        value="@timeSlot.StartTime.ToString(@"hh\:mm")" required>
+                                             </div>
+                                         </div>
+                                         <div class="col-md-4">
+                                             <label class="form-label mb-2">Giờ Kết Thúc</label>
+                                             <div class="input-group">
+                                                 <span class="input-group-text">
+                                                     <i class="fas fa-clock"></i>
+                                                 </span>
+                                                 <input type="time" class="form-control" name="TimeSlots[@i].EndTime" 
+                                                        value="@timeSlot.EndTime.ToString(@"hh\:mm")" required>
+                                             </div>
+                                         </div>
+                                         <div class="col-md-4">
+                                             <label class="form-label mb-2">Giá cố định (VNĐ)</label>
+                                             <div class="input-group">
+                                                 <span class="input-group-text">
+                                                     <i class="fas fa-money-bill-wave"></i>
+                                                 </span>
+                                                 <input type="text" class="form-control price-input" name="TimeSlots[@i].Price" 
+                                                        value="@(timeSlot.Price > 0 ? timeSlot.Price.ToString("N0") : "")" 
+                                                        placeholder="Nhập giá cố định" data-original-value="@timeSlot.Price" required>
+                                             </div>
+                                         </div>
+                                     </div>
+
+                                    <!-- Available Days -->
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <label class="form-label mb-0">Ngày Có Sẵn</label>
+                                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="addDate(@i)">
+                                                <i class="fas fa-calendar-plus me-1"></i>Thêm Ngày
+                                            </button>
+                                        </div>
+                                        <div class="available-dates-container mb-2">
+                                            <!-- Hidden fields để gửi AvailableDates -->
+                                            <div class="available-dates-hidden-fields">
+                                                @if (timeSlot.AvailableDates.Any())
+                                                {
+                                                    @foreach (var date in timeSlot.AvailableDates)
+                                                    {
+                                                        <input type="hidden" name="TimeSlots[@i].AvailableDates" value="@date.ToString("yyyy-MM-dd")" />
+                                                    }
+                                                }
+                                            </div>
+                                            
+                                            @if (timeSlot.AvailableDates.Any())
+                                            {
+                                                <div class="date-tags-wrapper">
+                                                    @foreach (var date in timeSlot.AvailableDates)
+                                                    {
+                                                        <span class="badge bg-secondary me-2 mb-2 date-tag" data-date="@date.ToString("yyyy-MM-dd")">
+                                                            @date.ToString("ddd, dd/MM/yyyy")
+                                                            <i class="fas fa-times ms-2 remove-date" onclick="removeDate(@i, '@date.ToString("yyyy-MM-dd")')"></i>
+                                                        </span>
+                                                    }
+                                                </div>
+                                                <div class="text-muted small mt-2">
+                                                    Nhấn vào ngày để xóa • Đã chọn @timeSlot.AvailableDates.Count ngày
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="text-center py-3">
+                                                    <i class="fas fa-calendar fa-3x text-muted mb-2"></i>
+                                                    <p class="text-muted mb-2">Chưa chọn ngày nào</p>
+                                                    <p class="text-muted small">Nhấn "Thêm Ngày" để chọn ngày có sẵn</p>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Add Time Slot Button -->
+                <div class="text-center mb-4">
+                    <button type="button" class="btn btn-outline-success" onclick="addTimeSlot()">
+                        <i class="fas fa-plus me-2"></i>Thêm Khung Giờ
+                    </button>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-between">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-save me-2"></i>Lưu Lịch Trình
+                    </button>
+                    <a href="@Url.Action("Fields", "Owner")" class="btn btn-secondary btn-lg">
+                        <i class="fas fa-arrow-left me-2"></i>Quay Lại Quản Lý
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Date Picker Modal -->
+<div class="modal fade" id="datePickerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chọn Nhiều Ngày</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Chọn ngày bắt đầu</label>
+                            <input type="date" class="form-control" id="startDate" min="@DateTime.Today.ToString("yyyy-MM-dd")">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Chọn ngày kết thúc</label>
+                            <input type="date" class="form-control" id="endDate" min="@DateTime.Today.ToString("yyyy-MM-dd")">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Hoặc chọn ngày cụ thể</label>
+                    <div class="d-flex flex-wrap gap-2" id="quickDateSelection">
+                        <!-- Quick date buttons will be generated here -->
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Ngày đã chọn:</label>
+                    <div id="selectedDatesPreview" class="border rounded p-3 bg-light">
+                        <p class="text-muted mb-0">Chưa có ngày nào được chọn</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" onclick="clearDateSelection()">Xóa Tất Cả</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="confirmAddMultipleDates()">Thêm Ngày</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentTimeSlotIndex = -1;
+        let timeSlotCounter = @Model.TimeSlots.Count;
+
+        function addTimeSlot() {
+            const container = document.getElementById('timeSlotsContainer');
+            const newTimeSlot = document.createElement('div');
+            newTimeSlot.className = 'time-slot-card mb-4';
+            newTimeSlot.setAttribute('data-index', timeSlotCounter);
+            
+            newTimeSlot.innerHTML = `
+                <div class="card border-primary shadow-sm">
+                    <div class="card-header bg-primary text-white py-3">
+                        <h6 class="mb-0">
+                            <i class="fas fa-clock me-2"></i>Khung Giờ ${timeSlotCounter + 1}
+                        </h6>
+                    </div>
+                    <div class="card-body py-4">
+                        <input type="hidden" name="TimeSlots[${timeSlotCounter}].TimeSlotId" value="0" />
+                        <input type="hidden" name="TimeSlots[${timeSlotCounter}].IsActive" value="true" />
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label mb-2">Giờ Bắt Đầu</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-clock"></i>
+                                    </span>
+                                    <input type="time" class="form-control" name="TimeSlots[${timeSlotCounter}].StartTime" value="08:00" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label mb-2">Giờ Kết Thúc</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-clock"></i>
+                                    </span>
+                                    <input type="time" class="form-control" name="TimeSlots[${timeSlotCounter}].EndTime" value="20:00" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label mb-2">Giá cố định (VNĐ)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </span>
+                                    <input type="text" class="form-control price-input" name="TimeSlots[${timeSlotCounter}].Price" 
+                                           placeholder="Nhập giá cố định" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <label class="form-label mb-0">Ngày Có Sẵn</label>
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="addDate(${timeSlotCounter})">
+                                    <i class="fas fa-calendar-plus me-1"></i>Thêm Ngày
+                                </button>
+                            </div>
+                            <div class="available-dates-container mb-2">
+                                <div class="available-dates-hidden-fields"></div>
+                                <div class="text-center py-3">
+                                    <i class="fas fa-calendar fa-3x text-muted mb-2"></i>
+                                    <p class="text-muted mb-2">Chưa chọn ngày nào</p>
+                                    <p class="text-muted small">Nhấn "Thêm Ngày" để chọn ngày có sẵn</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(newTimeSlot);
+            timeSlotCounter++;
+            updateMinTimeAfterDateChange();
+        }
+
+        function deleteTimeSlot(index) {
+            if (confirm('Bạn có chắc muốn xóa khung giờ này?')) {
+                const timeSlotCard = document.querySelector(`[data-index="${index}"]`);
+                if (timeSlotCard) {
+                    timeSlotCard.remove();
+                }
+            }
+        }
+
+        function addDate(timeSlotIndex) {
+            currentTimeSlotIndex = timeSlotIndex;
+            document.getElementById('startDate').value = '';
+            document.getElementById('endDate').value = '';
+            document.getElementById('quickDateSelection').innerHTML = ''; // Clear quick selection
+            document.getElementById('selectedDatesPreview').innerHTML = '<p class="text-muted mb-0">Chưa có ngày nào được chọn</p>';
+            
+            // Generate quick date selection buttons for next 30 days
+            generateQuickDateButtons();
+            
+            new bootstrap.Modal(document.getElementById('datePickerModal')).show();
+        }
+
+        function generateQuickDateButtons() {
+            const quickSelection = document.getElementById('quickDateSelection');
+            quickSelection.innerHTML = '';
+            
+            const today = new Date();
+            for (let i = 0; i < 30; i++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() + i);
+                
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-outline-secondary btn-sm quick-date-btn';
+                button.setAttribute('data-date', date.toISOString().slice(0, 10));
+                button.textContent = date.toLocaleDateString('vi-VN', { 
+                    weekday: 'short', 
+                    day: '2-digit', 
+                    month: '2-digit' 
+                });
+                
+                button.onclick = function() {
+                    toggleQuickDateSelection(this);
+                };
+                
+                quickSelection.appendChild(button);
+            }
+        }
+
+        function toggleQuickDateSelection(button) {
+            button.classList.toggle('btn-primary');
+            button.classList.toggle('btn-outline-secondary');
+            updateSelectedDatesPreview();
+        }
+
+        function updateSelectedDatesPreview() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const quickDates = Array.from(document.getElementById('quickDateSelection').children)
+                .filter(button => button.classList.contains('btn-primary'))
+                .map(button => button.getAttribute('data-date'));
+
+            let selectedDates = [];
+            
+            if (startDate && endDate) {
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+
+                for (let date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+                    selectedDates.push(new Date(date).toISOString().slice(0, 10));
+                }
+            }
+            
+            selectedDates = [...new Set([...selectedDates, ...quickDates])];
+
+            // Kiểm tra ngày đã tồn tại trong time slot hiện tại
+            const timeSlotCard = document.querySelector(`[data-index="${currentTimeSlotIndex}"]`);
+            let existingDates = [];
+            if (timeSlotCard) {
+                existingDates = Array.from(timeSlotCard.querySelectorAll('.date-tag'))
+                    .map(tag => tag.getAttribute('data-date'));
+            }
+
+            // Lọc ra những ngày mới (chưa tồn tại)
+            const newDates = selectedDates.filter(date => !existingDates.includes(date));
+            const duplicateDates = selectedDates.filter(date => existingDates.includes(date));
+
+            const preview = document.getElementById('selectedDatesPreview');
+            if (selectedDates.length === 0) {
+                preview.innerHTML = '<p class="text-muted mb-0">Chưa có ngày nào được chọn</p>';
+            } else {
+                let previewHTML = `<div class="mb-2">Đã chọn ${selectedDates.length} ngày:</div>`;
+                
+                if (newDates.length > 0) {
+                    const newDateTags = newDates.map(dateStr => {
+                        const date = new Date(dateStr);
+                        const formattedDate = date.toLocaleDateString('vi-VN', { 
+                            weekday: 'short', 
+                            day: '2-digit', 
+                            month: '2-digit', 
+                            year: 'numeric' 
+                        });
+                        return `<span class="badge bg-success me-1 mb-1">${formattedDate} (Mới)</span>`;
+                    }).join('');
+                    
+                    previewHTML += `
+                        <div class="mb-2">
+                            <small class="text-success fw-bold">Ngày mới sẽ được thêm (${newDates.length}):</small>
+                            <div class="d-flex flex-wrap gap-1 mt-1">${newDateTags}</div>
+                        </div>
+                    `;
+                }
+                
+                if (duplicateDates.length > 0) {
+                    const duplicateDateTags = duplicateDates.map(dateStr => {
+                        const date = new Date(dateStr);
+                        const formattedDate = date.toLocaleDateString('vi-VN', { 
+                            weekday: 'short', 
+                            day: '2-digit', 
+                            month: '2-digit', 
+                            year: 'numeric' 
+                        });
+                        return `<span class="badge bg-warning me-1 mb-1">${formattedDate} (Đã có)</span>`;
+                    }).join('');
+                    
+                    previewHTML += `
+                        <div class="mb-2">
+                            <small class="text-warning fw-bold">Ngày đã tồn tại (${duplicateDates.length}):</small>
+                            <div class="d-flex flex-wrap gap-1 mt-1">${duplicateDateTags}</div>
+                        </div>
+                    `;
+                }
+                
+                preview.innerHTML = previewHTML;
+            }
+        }
+
+        // Add event listeners for date range selection
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('startDate').addEventListener('change', updateSelectedDatesPreview);
+            document.getElementById('endDate').addEventListener('change', updateSelectedDatesPreview);
+        });
+
+        function confirmAddMultipleDates() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const quickDates = Array.from(document.getElementById('quickDateSelection').children)
+                .filter(button => button.classList.contains('btn-primary'))
+                .map(button => button.getAttribute('data-date'));
+
+            let selectedDates = [];
+            if (startDate && endDate) {
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999); // Set end date to the end of the day
+
+                const dateRange = [];
+                for (let date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+                    dateRange.push(new Date(date).toISOString().slice(0, 10)); // YYYY-MM-DD
+                }
+                selectedDates = [...new Set([...selectedDates, ...dateRange])]; // Combine and remove duplicates
+            }
+            
+            // Thêm quick dates đã được chọn
+            if (quickDates.length > 0) {
+                selectedDates = [...new Set([...selectedDates, ...quickDates])];
+            }
+
+            if (selectedDates.length === 0) {
+                alert('Vui lòng chọn ít nhất một ngày!');
+                return;
+            }
+
+            const timeSlotCard = document.querySelector(`[data-index="${currentTimeSlotIndex}"]`);
+            const datesContainer = timeSlotCard.querySelector('.available-dates-container');
+            
+            // Lấy danh sách ngày đã tồn tại
+            const existingDates = Array.from(datesContainer.querySelectorAll('.date-tag'))
+                .map(tag => tag.getAttribute('data-date'));
+            
+            // Lọc ra những ngày mới (chưa tồn tại)
+            const newDates = selectedDates.filter(date => !existingDates.includes(date));
+            
+            if (newDates.length === 0) {
+                alert('Tất cả ngày đã được chọn trước đó!');
+                return;
+            }
+
+            // Xóa thông báo "Chưa chọn ngày nào"
+            const noDatesMessage = datesContainer.querySelector('.text-center');
+            if (noDatesMessage) {
+                noDatesMessage.remove();
+            }
+
+            // Tạo hoặc cập nhật date-tags-wrapper nếu chưa có
+            let dateTagsWrapper = datesContainer.querySelector('.date-tags-wrapper');
+            if (!dateTagsWrapper) {
+                dateTagsWrapper = document.createElement('div');
+                dateTagsWrapper.className = 'date-tags-wrapper';
+                datesContainer.appendChild(dateTagsWrapper);
+            }
+
+            // Tạo date tag mới chỉ cho những ngày mới
+            newDates.forEach(dateStr => {
+                const date = new Date(dateStr);
+                const formattedDate = date.toLocaleDateString('vi-VN', { 
+                    weekday: 'short', 
+                    day: '2-digit', 
+                    month: '2-digit', 
+                    year: 'numeric' 
+                });
+                const dateTag = document.createElement('span');
+                dateTag.className = 'badge bg-secondary me-2 mb-2 date-tag';
+                dateTag.setAttribute('data-date', dateStr);
+                dateTag.innerHTML = `
+                    ${formattedDate}
+                    <i class="fas fa-times ms-2 remove-date" onclick="removeDate(${currentTimeSlotIndex}, '${dateStr}')"></i>
+                `;
+                dateTagsWrapper.appendChild(dateTag);
+            });
+
+            // Cập nhật thông báo số ngày đã chọn
+            const totalDateTags = datesContainer.querySelectorAll('.date-tag');
+            const countText = datesContainer.querySelector('.text-muted.small');
+            if (countText) {
+                countText.textContent = `Nhấn vào ngày để xóa • Đã chọn ${totalDateTags.length} ngày`;
+            } else {
+                const newCountText = document.createElement('div');
+                newCountText.className = 'text-muted small mt-2';
+                newCountText.textContent = `Nhấn vào ngày để xóa • Đã chọn ${totalDateTags.length} ngày`;
+                datesContainer.appendChild(newCountText);
+            }
+
+            // Hiển thị thông báo về số ngày mới được thêm
+            if (newDates.length > 0) {
+                const addedMessage = document.createElement('div');
+                addedMessage.className = 'alert alert-success alert-dismissible fade show mt-2';
+                addedMessage.innerHTML = `
+                    <i class="fas fa-check-circle me-2"></i>
+                    Đã thêm ${newDates.length} ngày mới vào lịch trình
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                datesContainer.appendChild(addedMessage);
+                
+                // Tự động ẩn thông báo sau 3 giây
+                setTimeout(() => {
+                    if (addedMessage.parentNode) {
+                        addedMessage.remove();
+                    }
+                }, 3000);
+            }
+
+            // Cập nhật hidden fields sau khi thêm ngày
+            updateHiddenFieldsForDates(currentTimeSlotIndex);
+            
+            updateMinTimeAfterDateChange();
+            
+            // Đóng modal với nhiều cách khác nhau để đảm bảo hoạt động
+            const modal = document.getElementById('datePickerModal');
+            const modalInstance = bootstrap.Modal.getInstance(modal);
+            if (modalInstance) {
+                modalInstance.hide();
+            } else {
+                // Nếu không có instance, tạo mới và đóng
+                const newModalInstance = new bootstrap.Modal(modal);
+                newModalInstance.hide();
+            }
+            
+            // Reset form trong modal
+            document.getElementById('startDate').value = '';
+            document.getElementById('endDate').value = '';
+            document.getElementById('selectedDatesPreview').innerHTML = '<p class="text-muted mb-0">Chưa có ngày nào được chọn</p>';
+            
+            // Reset quick date buttons
+            document.querySelectorAll('#quickDateSelection .btn-primary').forEach(btn => {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline-secondary');
+            });
+        }
+
+        function clearDateSelection() {
+            const timeSlotCard = document.querySelector(`[data-index="${currentTimeSlotIndex}"]`);
+            const datesContainer = timeSlotCard.querySelector('.available-dates-container');
+            const dateTags = datesContainer.querySelectorAll('.date-tag');
+            dateTags.forEach(tag => tag.remove());
+
+            const dateTagsWrapper = datesContainer.querySelector('.date-tags-wrapper');
+            if (dateTagsWrapper) {
+                dateTagsWrapper.remove();
+            }
+
+            const countText = datesContainer.querySelector('.text-muted.small');
+            if (countText) {
+                countText.textContent = 'Nhấn vào ngày để xóa • Đã chọn 0 ngày';
+            } else {
+                const newCountText = document.createElement('div');
+                newCountText.className = 'text-muted small mt-2';
+                newCountText.textContent = 'Nhấn vào ngày để xóa • Đã chọn 0 ngày';
+                datesContainer.appendChild(newCountText);
+            }
+            
+            // Cập nhật hidden fields sau khi xóa tất cả ngày
+            updateHiddenFieldsForDates(currentTimeSlotIndex);
+            
+            updateMinTimeAfterDateChange();
+        }
+
+        // Hàm helper để cập nhật hidden fields cho AvailableDates
+        function updateHiddenFieldsForDates(timeSlotIndex) {
+            const timeSlotCard = document.querySelector(`[data-index="${timeSlotIndex}"]`);
+            const datesContainer = timeSlotCard.querySelector('.available-dates-container');
+            let hiddenFieldsContainer = datesContainer.querySelector('.available-dates-hidden-fields');
+            
+            // Tạo container nếu chưa có
+            if (!hiddenFieldsContainer) {
+                hiddenFieldsContainer = document.createElement('div');
+                hiddenFieldsContainer.className = 'available-dates-hidden-fields';
+                datesContainer.insertBefore(hiddenFieldsContainer, datesContainer.firstChild);
+            }
+            
+            // Xóa tất cả hidden fields cũ
+            hiddenFieldsContainer.innerHTML = '';
+            
+            // Lấy tất cả ngày hiện tại từ date tags
+            const dateTags = datesContainer.querySelectorAll('.date-tag');
+            if (dateTags.length > 0) {
+                // Nếu có date tags, tạo hidden fields từ chúng
+                dateTags.forEach(dateTag => {
+                    const dateStr = dateTag.getAttribute('data-date');
+                    const hiddenField = document.createElement('input');
+                    hiddenField.type = 'hidden';
+                    hiddenField.name = `TimeSlots[${timeSlotIndex}].AvailableDates`;
+                    hiddenField.value = dateStr;
+                    hiddenFieldsContainer.appendChild(hiddenField);
+                });
+                console.log(`TimeSlot ${timeSlotIndex}: Tạo ${dateTags.length} hidden fields từ date tags`);
+            } else {
+                console.log(`TimeSlot ${timeSlotIndex}: Không có date tags nào`);
+            }
+        }
+
+        function removeDate(timeSlotIndex, dateStr) {
+            const timeSlotCard = document.querySelector(`[data-index="${timeSlotIndex}"]`);
+            const dateTag = timeSlotCard.querySelector(`[data-date="${dateStr}"]`);
+            if (dateTag) {
+                dateTag.remove();
+                
+                // Cập nhật số ngày đã chọn
+                const dateTags = timeSlotCard.querySelectorAll('.date-tag');
+                const countText = timeSlotCard.querySelector('.text-muted.small');
+                
+                if (dateTags.length === 0) {
+                    // Nếu không còn ngày nào, hiển thị lại thông báo "Chưa chọn ngày nào"
+                    const datesContainer = timeSlotCard.querySelector('.available-dates-container');
+                    const dateTagsWrapper = datesContainer.querySelector('.date-tags-wrapper');
+                    if (dateTagsWrapper) {
+                        dateTagsWrapper.remove();
+                    }
+                    datesContainer.innerHTML = `
+                        <div class="text-center py-3">
+                            <i class="fas fa-calendar fa-3x text-muted mb-2"></i>
+                            <p class="text-muted mb-2">Chưa chọn ngày nào</p>
+                            <p class="text-muted small">Nhấn "Thêm Ngày" để chọn ngày có sẵn</p>
+                        </div>
+                    `;
+                } else if (countText) {
+                    countText.textContent = `Nhấn vào ngày để xóa • Đã chọn ${dateTags.length} ngày`;
+                }
+                
+                // Cập nhật hidden fields
+                updateHiddenFieldsForDates(timeSlotIndex);
+            }
+            updateMinTimeAfterDateChange();
+        }
+
+        // Form validation
+        document.getElementById('scheduleForm').addEventListener('submit', function(e) {
+            // Chuyển đổi tất cả giá từ format hiển thị về số trước khi submit
+            document.querySelectorAll('.price-input').forEach(input => {
+                const numericValue = parseCurrencyValue(input.value);
+                input.value = numericValue.toString();
+            });
+
+            const timeSlots = document.querySelectorAll('.time-slot-card');
+            if (timeSlots.length === 0) {
+                e.preventDefault();
+                alert('Vui lòng thêm ít nhất một khung giờ!');
+                return;
+            }
+
+            // Kiểm tra mỗi time slot có thời gian hợp lệ
+            let hasValidTimeSlots = true;
+            timeSlots.forEach((slot, index) => {
+                const startTimeInput = slot.querySelector('input[name*=".StartTime"]');
+                const endTimeInput = slot.querySelector('input[name*=".EndTime"]');
+                const priceInput = slot.querySelector('input[name*=".Price"]');
+                
+                if (startTimeInput && endTimeInput && priceInput) {
+                    const startTime = startTimeInput.value;
+                    const endTime = endTimeInput.value;
+                    const price = priceInput.value;
+                    
+                    if (!startTime || !endTime || !price) {
+                        e.preventDefault();
+                        alert(`Vui lòng nhập đầy đủ giờ bắt đầu, kết thúc và giá cố định cho Khung Giờ ${index + 1}!`);
+                        hasValidTimeSlots = false;
+                        return;
+                    }
+
+                    // Kiểm tra giá phải là số dương
+                    if (parseCurrencyValue(price) <= 0) {
+                        e.preventDefault();
+                        alert(`Giá cố định cho Khung Giờ ${index + 1} phải lớn hơn 0!`);
+                        priceInput.classList.add('is-invalid');
+                        hasValidTimeSlots = false;
+                        return;
+                    } else {
+                        priceInput.classList.remove('is-invalid');
+                    }
+                }
+            });
+
+            if (!hasValidTimeSlots) {
+                return;
+            }
+
+            // Kiểm tra mỗi time slot có ít nhất một ngày
+            let hasValidTimeSlot = false;
+            let hasValidTime = true;
+            const now = new Date();
+            const currentTime = now.getHours() * 60 + now.getMinutes(); // Thời gian hiện tại tính bằng phút
+
+            timeSlots.forEach(slot => {
+                const dateTags = slot.querySelectorAll('.date-tag');
+                if (dateTags.length > 0) {
+                    hasValidTimeSlot = true;
+                }
+
+                // Kiểm tra thời gian không được trong quá khứ
+                const startTimeInput = slot.querySelector('input[name*=".StartTime"]');
+                const endTimeInput = slot.querySelector('input[name*=".EndTime"]');
+                const priceInput = slot.querySelector('input[name*=".Price"]');
+                
+                if (startTimeInput && endTimeInput && priceInput) {
+                    const startTime = startTimeInput.value;
+                    const endTime = endTimeInput.value;
+                    const price = priceInput.value;
+                    
+                    if (startTime && endTime && price) {
+                        const [startHour, startMinute] = startTime.split(':').map(Number);
+                        const [endHour, endMinute] = endTime.split(':').map(Number);
+                        const startTimeInMinutes = startHour * 60 + startMinute;
+                        const endTimeInMinutes = endHour * 60 + endMinute;
+
+                        // Kiểm tra nếu ngày hôm nay và thời gian bắt đầu đã qua
+                        const today = new Date().toDateString();
+                        const hasToday = Array.from(dateTags).some(tag => {
+                            const tagDate = new Date(tag.getAttribute('data-date')).toDateString();
+                            return tagDate === today;
+                        });
+
+                        if (hasToday && startTimeInMinutes < currentTime) {
+                            hasValidTime = false;
+                            startTimeInput.classList.add('is-invalid');
+                            alert(`Không thể tạo lịch trình trước giờ hiện tại (${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')})`);
+                        } else {
+                            startTimeInput.classList.remove('is-invalid');
+                        }
+
+                        // Kiểm tra thời gian kết thúc phải sau thời gian bắt đầu
+                        if (endTimeInMinutes <= startTimeInMinutes) {
+                            hasValidTime = false;
+                            endTimeInput.classList.add('is-invalid');
+                            alert('Thời gian kết thúc phải sau thời gian bắt đầu!');
+                        } else {
+                            endTimeInput.classList.remove('is-invalid');
+                        }
+                    }
+                }
+            });
+
+            if (!hasValidTimeSlot) {
+                e.preventDefault();
+                alert('Vui lòng chọn ít nhất một ngày cho một khung giờ!');
+                return;
+            }
+
+            if (!hasValidTime) {
+                e.preventDefault();
+                return;
+            }
+        });
+
+        // Thêm validation real-time cho thời gian
+        document.addEventListener('change', function(e) {
+            if (e.target.name && e.target.name.includes('.StartTime') || e.target.name.includes('.EndTime') || e.target.name.includes('.Price')) {
+                const timeSlotCard = e.target.closest('.time-slot-card');
+                const startTimeInput = timeSlotCard.querySelector('input[name*=".StartTime"]');
+                const endTimeInput = timeSlotCard.querySelector('input[name*=".EndTime"]');
+                const priceInput = timeSlotCard.querySelector('input[name*=".Price"]');
+                
+                if (startTimeInput && endTimeInput && priceInput && startTimeInput.value && endTimeInput.value && priceInput.value) {
+                    const [startHour, startMinute] = startTimeInput.value.split(':').map(Number);
+                    const [endHour, endMinute] = endTimeInput.value.split(':').map(Number);
+                    const startTimeInMinutes = startHour * 60 + startMinute;
+                    const endTimeInMinutes = endHour * 60 + endMinute;
+
+                    // Kiểm tra thời gian kết thúc phải sau thời gian bắt đầu
+                    if (endTimeInMinutes <= startTimeInMinutes) {
+                        endTimeInput.classList.add('is-invalid');
+                        endTimeInput.setCustomValidity('Thời gian kết thúc phải sau thời gian bắt đầu');
+                    } else {
+                        endTimeInput.classList.remove('is-invalid');
+                        endTimeInput.setCustomValidity('');
+                    }
+
+                    // Kiểm tra thời gian bắt đầu không được trong quá khứ nếu có ngày hôm nay
+                    const dateTags = timeSlotCard.querySelectorAll('.date-tag');
+                    const today = new Date().toDateString();
+                    const hasToday = Array.from(dateTags).some(tag => {
+                        const tagDate = new Date(tag.getAttribute('data-date')).toDateString();
+                        return tagDate === today;
+                    });
+
+                    if (hasToday) {
+                        const now = new Date();
+                        const currentTime = now.getHours() * 60 + now.getMinutes();
+                        
+                        if (startTimeInMinutes < currentTime) {
+                            startTimeInput.classList.add('is-invalid');
+                            startTimeInput.setCustomValidity(`Không thể tạo lịch trình trước giờ hiện tại (${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')})`);
+                        } else {
+                            startTimeInput.classList.remove('is-invalid');
+                            startTimeInput.setCustomValidity('');
+                        }
+                    }
+
+                    // Kiểm tra giá phải là số dương
+                    const price = parseCurrencyValue(priceInput.value);
+                    if (price <= 0) {
+                        priceInput.classList.add('is-invalid');
+                        priceInput.setCustomValidity('Giá cố định phải lớn hơn 0');
+                    } else {
+                        priceInput.classList.remove('is-invalid');
+                        priceInput.setCustomValidity('');
+                    }
+                }
+            }
+        });
+
+        // Cập nhật min time cho input time dựa trên giờ hiện tại
+        function updateMinTimeForToday() {
+            const now = new Date();
+            const currentTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            
+            document.querySelectorAll('input[type="time"]').forEach(input => {
+                const timeSlotCard = input.closest('.time-slot-card');
+                const dateTags = timeSlotCard.querySelectorAll('.date-tag');
+                const today = new Date().toDateString();
+                const hasToday = Array.from(dateTags).some(tag => {
+                    const tagDate = new Date(tag.getAttribute('data-date')).toDateString();
+                    return tagDate === today;
+                });
+
+                if (hasToday) {
+                    input.min = currentTime;
+                } else {
+                    input.min = '';
+                }
+            });
+        }
+
+        // Gọi function khi page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateMinTimeForToday();
+            
+            // Tự động tạo hidden fields cho tất cả time slots có sẵn
+            document.querySelectorAll('.time-slot-card').forEach((timeSlotCard, index) => {
+                const datesContainer = timeSlotCard.querySelector('.available-dates-container');
+                const dateTags = datesContainer.querySelectorAll('.date-tag');
+                
+                if (dateTags.length > 0) {
+                    // Nếu có date tags, tạo hidden fields
+                    updateHiddenFieldsForDates(index);
+                } else {
+                    // Kiểm tra xem có hidden fields sẵn từ server không
+                    const existingHiddenFields = datesContainer.querySelectorAll('input[name*=".AvailableDates"]');
+                    if (existingHiddenFields.length === 0) {
+                        // Nếu không có hidden fields, tạo từ date tags hiện tại
+                        updateHiddenFieldsForDates(index);
+                    }
+                }
+            });
+        });
+
+        // Cập nhật min time khi thêm/xóa ngày
+        function updateMinTimeAfterDateChange() {
+            setTimeout(updateMinTimeForToday, 100);
+        }
+
+        // Format số tiền với dấu phẩy phân cách phần nghìn
+        function formatCurrency(input) {
+            let value = input.value.replace(/[^\d]/g, '');
+            if (value === '') return '';
+            
+            const number = parseInt(value);
+            if (isNaN(number)) return '';
+            
+            return number.toLocaleString('vi-VN');
+        }
+
+        // Chuyển đổi từ format hiển thị về số để submit
+        function parseCurrencyValue(formattedValue) {
+            if (!formattedValue) return 0;
+            const numericValue = formattedValue.replace(/[^\d]/g, '');
+            return parseInt(numericValue) || 0;
+        }
+
+        // Xử lý format tiền khi nhập
+        document.addEventListener('input', function(e) {
+            if (e.target.classList.contains('price-input')) {
+                const originalValue = e.target.value;
+                const formattedValue = formatCurrency(e.target);
+                if (formattedValue !== originalValue) {
+                    e.target.value = formattedValue;
+                }
+            }
+        });
+
+        // Xử lý format tiền khi focus
+        document.addEventListener('focus', function(e) {
+            if (e.target.classList.contains('price-input')) {
+                const originalValue = e.target.getAttribute('data-original-value') || '0';
+                if (originalValue !== '0') {
+                    e.target.value = originalValue;
+                }
+            }
+        }, true);
+
+        // Xử lý format tiền khi blur
+        document.addEventListener('blur', function(e) {
+            if (e.target.classList.contains('price-input')) {
+                const numericValue = parseCurrencyValue(e.target.value);
+                e.target.setAttribute('data-original-value', numericValue.toString());
+                e.target.value = formatCurrency(e.target);
+            }
+        }, true);
+    </script>
+}
+
+<style>
+    .time-slot-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .time-slot-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
+    }
+
+    .date-tag {
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.875rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .date-tag:hover {
+        background-color: #6c757d !important;
+        transform: scale(1.05);
+    }
+
+    .remove-date {
+        cursor: pointer;
+        opacity: 0.7;
+        transition: opacity 0.2s ease;
+        font-size: 0.8rem;
+    }
+
+    .remove-date:hover {
+        opacity: 1;
+        color: #dc3545;
+    }
+
+    .available-dates-container {
+        min-height: 80px;
+    }
+
+    .date-tags-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .date-tag {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .card-header {
+        border-bottom: none;
+    }
+
+    .input-group-text {
+        background-color: #f8f9fa;
+        border-color: #dee2e6;
+    }
+
+    .input-group-text i.fa-money-bill-wave {
+        color: #28a745;
+    }
+
+    .price-input {
+        font-family: 'Courier New', monospace;
+        text-align: right;
+    }
+
+    .form-control:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+
+    .form-control.is-invalid {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+    }
+
+    .form-control.is-invalid:focus {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+    }
+
+    .btn-lg {
+        padding: 0.75rem 1.5rem;
+        font-size: 1.1rem;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    .card {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .badge {
+        border-radius: 20px;
+        font-weight: 500;
+    }
+
+    .quick-date-btn {
+        min-width: 80px;
+        font-size: 0.8rem;
+    }
+
+    .quick-date-btn.btn-primary {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+        color: white;
+    }
+
+    .alert {
+        border-radius: 8px;
+        border: none;
+        font-size: 0.875rem;
+    }
+
+    .alert-success {
+        background-color: #d1e7dd;
+        color: #0f5132;
+        border-left: 4px solid #198754;
+    }
+
+    .alert-warning {
+        background-color: #fff3cd;
+        color: #664d03;
+        border-left: 4px solid #ffc107;
+    }
+
+    .alert-danger {
+        background-color: #f8d7da;
+        color: #721c24;
+        border-left: 4px solid #dc3545;
+    }
+</style>

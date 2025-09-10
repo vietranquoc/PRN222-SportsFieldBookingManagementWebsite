@@ -1,0 +1,322 @@
+@model SportsFieldBookingManagementWebsite.ViewModels.PromotionCreateViewModel
+@{
+    ViewData["Title"] = "Tạo Khuyến mãi mới";
+    Layout = "_OwnerLayout";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-plus me-2"></i>Tạo Khuyến mãi mới
+            </h1>
+            <p class="text-muted">Tạo chương trình khuyến mãi mới cho khách hàng</p>
+        </div>
+        <a href="@Url.Action("Promotions", "Owner")" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Quay lại
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Main Form -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Thông tin Khuyến mãi</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreatePromotion" method="post" id="promotionForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Name" class="form-label">Tên khuyến mãi <span class="text-danger">*</span></label>
+                                    <input asp-for="Name" class="form-control" placeholder="Ví dụ: Giảm giá mùa hè">
+                                    <span asp-validation-for="Name" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Code" class="form-label">Mã khuyến mãi <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input asp-for="Code" class="form-control" placeholder="Ví dụ: SUMMER2024" id="promoCode">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="generateCode()">
+                                            <i class="fas fa-magic"></i>
+                                        </button>
+                                    </div>
+                                    <div class="form-text">Mã duy nhất để khách hàng nhập khi đặt sân</div>
+                                    <span asp-validation-for="Code" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Mô tả</label>
+                            <textarea asp-for="Description" class="form-control" rows="3" 
+                                      placeholder="Mô tả chi tiết về khuyến mãi, điều kiện áp dụng..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="DiscountPercentage" class="form-label">Phần trăm giảm giá <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input asp-for="DiscountPercentage" class="form-control" type="number" step="0.01" min="0.01" max="100" 
+                                               placeholder="0" id="discountPercentage">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                    <div class="form-text">Phần trăm giảm giá từ 0.01% đến 100%</div>
+                                    <span asp-validation-for="DiscountPercentage" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="MaxUsage" class="form-label">Số lần sử dụng tối đa <span class="text-danger">*</span></label>
+                                    <input asp-for="MaxUsage" class="form-control" type="number" min="1" placeholder="100">
+                                    <div class="form-text">Số lần khuyến mãi có thể được sử dụng</div>
+                                    <span asp-validation-for="MaxUsage" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="StartDate" class="form-label">Ngày bắt đầu <span class="text-danger">*</span></label>
+                                    <input asp-for="StartDate" class="form-control" type="datetime-local" id="startDate">
+                                    <span asp-validation-for="StartDate" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="EndDate" class="form-label">Ngày kết thúc <span class="text-danger">*</span></label>
+                                    <input asp-for="EndDate" class="form-control" type="datetime-local" id="endDate">
+                                    <span asp-validation-for="EndDate" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" checked>
+                                <label asp-for="IsActive" class="form-check-label">
+                                    Kích hoạt khuyến mãi ngay sau khi tạo
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="reset" class="btn btn-secondary">
+                                <i class="fas fa-undo me-2"></i>Làm mới
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Tạo Khuyến mãi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Help Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-info">
+                        <i class="fas fa-info-circle me-2"></i>Hướng dẫn
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6 class="text-primary">Thông tin bắt buộc:</h6>
+                        <ul class="list-unstyled small">
+                            <li><i class="fas fa-check text-success me-2"></i>Tên khuyến mãi</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Mã khuyến mãi</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Phần trăm giảm giá</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Ngày bắt đầu và kết thúc</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Số lần sử dụng tối đa</li>
+                        </ul>
+                    </div>
+                    <div class="mb-3">
+                        <h6 class="text-primary">Lưu ý:</h6>
+                        <ul class="list-unstyled small">
+                            <li><i class="fas fa-lightbulb text-warning me-2"></i>Mã khuyến mãi phải là duy nhất</li>
+                            <li><i class="fas fa-lightbulb text-warning me-2"></i>Ngày kết thúc phải sau ngày bắt đầu</li>
+                            <li><i class="fas fa-lightbulb text-warning me-2"></i>Phần trăm giảm giá từ 0.01% đến 100%</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-success">
+                        <i class="fas fa-eye me-2"></i>Xem trước
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div id="previewCard">
+                        <div class="text-center text-muted">
+                            <i class="fas fa-percentage fa-3x mb-3"></i>
+                            <p>Nhập thông tin để xem trước khuyến mãi</p>
+                        </div>
+                    </div>
+                    <div id="promotionPreview" class="d-none">
+                        <div class="card border-success">
+                            <div class="card-body text-center">
+                                <h5 class="card-title text-success" id="previewName">Tên khuyến mãi</h5>
+                                <p class="card-text" id="previewDescription">Mô tả</p>
+                                <div class="mb-3">
+                                    <span class="badge bg-primary fs-6" id="previewCode">MÃ</span>
+                                </div>
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <small class="text-muted">Giảm giá</small>
+                                        <div class="h5 text-success" id="previewDiscount">0%</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">Sử dụng</small>
+                                        <div class="h5 text-info" id="previewUsage">0/0</div>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        <span id="previewDates">Ngày</span>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Set default dates
+            var now = new Date();
+            var tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            var nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+            $('#startDate').val(tomorrow.toISOString().slice(0, 16));
+            $('#endDate').val(nextMonth.toISOString().slice(0, 16));
+
+            // Real-time preview
+            $('#Name, #Description, #Code, #discountPercentage, #MaxUsage, #startDate, #endDate').on('input change', function() {
+                updatePreview();
+            });
+
+            // Form validation
+            $('#promotionForm').on('submit', function(e) {
+                var isValid = true;
+                
+                // Check required fields
+                if (!$('#Name').val().trim()) {
+                    $('#Name').addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $('#Name').removeClass('is-invalid');
+                }
+
+                if (!$('#Code').val().trim()) {
+                    $('#Code').addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $('#Code').removeClass('is-invalid');
+                }
+
+                if (!$('#discountPercentage').val() || $('#discountPercentage').val() <= 0 || $('#discountPercentage').val() > 100) {
+                    $('#discountPercentage').addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $('#discountPercentage').removeClass('is-invalid');
+                }
+
+                if (!$('#MaxUsage').val() || $('#MaxUsage').val() <= 0) {
+                    $('#MaxUsage').addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $('#MaxUsage').removeClass('is-invalid');
+                }
+
+                if (!$('#startDate').val()) {
+                    $('#startDate').addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $('#startDate').removeClass('is-invalid');
+                }
+
+                if (!$('#endDate').val()) {
+                    $('#endDate').addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $('#endDate').removeClass('is-invalid');
+                }
+
+                // Check date logic
+                var startDate = new Date($('#startDate').val());
+                var endDate = new Date($('#endDate').val());
+                
+                if (startDate >= endDate) {
+                    $('#endDate').addClass('is-invalid');
+                    isValid = false;
+                    toastr.error('Ngày kết thúc phải sau ngày bắt đầu');
+                } else {
+                    $('#endDate').removeClass('is-invalid');
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    toastr.error('Vui lòng điền đầy đủ thông tin bắt buộc');
+                }
+            });
+
+            // Initial preview update
+            updatePreview();
+        });
+
+        function generateCode() {
+            var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            var code = '';
+            for (var i = 0; i < 8; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            $('#promoCode').val(code);
+            updatePreview();
+        }
+
+        function updatePreview() {
+            var name = $('#Name').val() || 'Tên khuyến mãi';
+            var description = $('#Description').val() || 'Mô tả khuyến mãi';
+            var code = $('#Code').val() || 'MÃ';
+            var discount = $('#discountPercentage').val() || '0';
+            var maxUsage = $('#MaxUsage').val() || '0';
+            var startDate = $('#startDate').val();
+            var endDate = $('#endDate').val();
+
+            if (name && code && discount && maxUsage && startDate && endDate) {
+                $('#previewName').text(name);
+                $('#previewDescription').text(description);
+                $('#previewCode').text(code);
+                $('#previewDiscount').text(discount + '%');
+                $('#previewUsage').text('0/' + maxUsage);
+
+                var start = new Date(startDate).toLocaleDateString('vi-VN');
+                var end = new Date(endDate).toLocaleDateString('vi-VN');
+                $('#previewDates').text(start + ' - ' + end);
+
+                $('#previewCard').addClass('d-none');
+                $('#promotionPreview').removeClass('d-none');
+            } else {
+                $('#previewCard').removeClass('d-none');
+                $('#promotionPreview').addClass('d-none');
+            }
+        }
+    </script>
+}

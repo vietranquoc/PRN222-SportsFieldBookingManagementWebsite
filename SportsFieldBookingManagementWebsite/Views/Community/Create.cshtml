@@ -1,0 +1,67 @@
+@model SportsFieldBookingManagementWebsite.Models.CommunityPost
+@{
+    ViewData["Title"] = "Đăng bài";
+}
+
+<div class="container py-4">
+    <h2 class="mb-3">Đăng bài tìm đối/tìm sân</h2>
+
+    <form method="post">
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            <label class="form-label">Tiêu đề</label>
+            <input asp-for="Title" class="form-control" maxlength="200" required />
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Loại bài</label>
+            <select asp-for="Type" class="form-select">
+                <option value="TimDoi">Tìm đối</option>
+                <option value="TimSan">Tìm sân</option>
+                <option value="General">Khác</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Chọn sân (tuỳ chọn)</label>
+            <select name="FieldId" class="form-select">
+                <option value="">-- Không chọn --</option>
+                @if (ViewBag.Fields != null)
+                {
+                    foreach (var f in ViewBag.Fields)
+                    {
+                        <option value="@f.FieldId">@f.Name - @f.Location</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Ngày (tuỳ chọn)</label>
+                <input type="date" name="PlayDate" class="form-control" />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Từ (tuỳ chọn)</label>
+                <input type="time" name="StartTime" class="form-control" />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Đến (tuỳ chọn)</label>
+                <input type="time" name="EndTime" class="form-control" />
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Mô tả chi tiết</label>
+            <textarea asp-for="Description" class="form-control" rows="6" required></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Đăng bài</button>
+            <a class="btn btn-outline-secondary" href="@Url.Action("Index")">Hủy</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+

@@ -1,0 +1,486 @@
+@{
+    ViewData["Title"] = "Thanh toán";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "Booking")">Chọn sân</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("SelectField", "Booking", new { id = ViewBag.Field?.FieldId ?? 1 })">Chọn thời gian</a></li>
+                    <li class="breadcrumb-item active">Thanh toán</li>
+                </ol>
+            </nav>
+
+            <div class="row">
+                <!-- Thông tin đặt sân và chi tiết thanh toán -->
+                <div class="col-md-4">
+                    <!-- Thông tin đặt sân -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0 d-flex align-items-center">
+                                <i class="fas fa-calendar-alt me-2"></i>
+                                Thông Tin Đặt Sân
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            @if (ViewBag.Field?.ImageUrl != null)
+                            {
+                                <div class="w-100 h-40 rounded-lg overflow-hidden mb-3">
+                                    <img src="@ViewBag.Field.ImageUrl" alt="@ViewBag.Field.Name" class="w-100 h-100 object-cover" />
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="w-100 h-40 rounded-lg overflow-hidden mb-3 bg-light d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-image fa-3x text-muted"></i>
+                                </div>
+                            }
+                            
+                            <div class="mb-3">
+                                <h6 class="fw-bold">@(ViewBag.Field?.Name ?? "Tên sân")</h6>
+                                <div class="d-flex align-items-center text-muted small">
+                                    <i class="fas fa-map-marker-alt me-1"></i>
+                                    <span>@(ViewBag.Field?.Location ?? "Địa chỉ sân")</span>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <div class="space-y-2 small">
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-calendar me-2 text-muted"></i>
+                                    <span>@(ViewBag.Booking?.StartTime.ToString("dddd, dd/MM/yyyy") ?? "--")</span>
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-clock me-2 text-muted"></i>
+                                    <span>@(ViewBag.Booking != null ? $"{ViewBag.Booking.StartTime:HH:mm} - {ViewBag.Booking.EndTime:HH:mm} ({ViewBag.Booking.EndTime.Subtract(ViewBag.Booking.StartTime).TotalHours:F0} giờ)" : "--")</span>
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-user me-2 text-muted"></i>
+                                    <span>@(ViewBag.Booking?.User?.FullName ?? "Khách hàng")</span>
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-phone me-2 text-muted"></i>
+                                    <span>@(ViewBag.Booking?.User?.PhoneNumber ?? "0987654321")</span>
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-envelope me-2 text-muted"></i>
+                                    <span>@(ViewBag.Booking?.User?.Email ?? "user@example.com")</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chi tiết thanh toán -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">Chi Tiết Thanh Toán</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Giá thuê sân (@(ViewBag.Booking != null ? Math.Round(ViewBag.Booking.EndTime.Subtract(ViewBag.Booking.StartTime).TotalHours, 0) : 1) giờ)</span>
+                                <span id="fieldPrice">0₫</span>
+                            </div>
+                            <div class="d-flex justify-content-between text-muted small mb-2" style="display: none;">
+                                <span>Phí dịch vụ</span>
+                                <span id="serviceFee">0₫</span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between fw-bold fs-5">
+                                <span>Tổng cộng</span>
+                                <span class="text-success" id="totalPrice">0₫</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form thanh toán -->
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0 d-flex align-items-center">
+                                <i class="fas fa-shield-alt me-2"></i>
+                                Phương Thức Thanh Toán
+                            </h5>
+                            <p class="text-muted mb-0 small">Chọn phương thức thanh toán và nhập thông tin</p>
+                        </div>
+                        <div class="card-body">
+                            <form asp-action="ProcessPayment" method="post" id="paymentForm">
+                                <input type="hidden" name="bookingId" value="@(ViewBag.Booking?.BookingId ?? 0)" />
+                                <input type="hidden" name="paymentMethod" id="selectedPaymentMethod" value="momo" />
+                                
+                                <!-- Chọn phương thức thanh toán -->
+                                <div class="mb-4">
+                                    <div class="row justify-content-center">
+                                        <div class="col-md-5 mb-3">
+                                            <div class="payment-method-item">
+                                                <input class="form-check-input" type="radio" name="paymentMethod" 
+                                                       id="momo" value="momo" checked>
+                                                <label class="form-check-label w-100" for="momo">
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="fas fa-wallet fa-2x text-warning me-3"></i>
+                                                        <div>
+                                                            <h6 class="mb-1">Ví MoMo</h6>
+                                                            <p class="text-muted small mb-0">Thanh toán qua ví điện tử MoMo</p>
+                                                        </div>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-5 mb-3">
+                                            <div class="payment-method-item">
+                                                <input class="form-check-input" type="radio" name="paymentMethod" 
+                                                       id="onsite" value="onsite">
+                                                <label class="form-check-label w-100" for="onsite">
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="fas fa-map-marker-alt fa-2x text-danger me-3"></i>
+                                                        <div>
+                                                            <h6 class="mb-1">Thanh Toán Tại Sân</h6>
+                                                            <p class="text-muted small mb-0">Thanh toán khi đến sân</p>
+                                                        </div>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <hr>
+
+
+
+                                <!-- Điều khoản và nút thanh toán -->
+                                <div class="mb-4">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-shield-alt me-2"></i>
+                                        <small>
+                                            Thông tin thanh toán của bạn được bảo mật với công nghệ mã hóa SSL 256-bit.
+                                            Chúng tôi cam kết bảo mật thông tin cá nhân của bạn.
+                                        </small>
+                                    </div>
+
+                                    <div class="text-muted small mb-3">
+                                        Bằng cách nhấn "Thanh Toán", bạn đồng ý với
+                                        <a href="#" class="text-primary text-decoration-none">Điều khoản dịch vụ</a>
+                                        và
+                                        <a href="#" class="text-primary text-decoration-none">Chính sách bảo mật</a>
+                                        của chúng tôi.
+                                    </div>
+
+                                    <button type="submit" class="btn btn-dark btn-lg w-100 py-3">
+                                        <i class="fas fa-wallet me-2"></i>
+                                        Thanh Toán qua MoMo <span id="paymentAmount">0₫</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load booking information
+            loadBookingInfo();
+            
+            // Handle payment method change
+            document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    // Cập nhật hidden field
+                    document.getElementById('selectedPaymentMethod').value = this.value;
+                    updatePaymentForm();
+                    updatePaymentButton();
+                });
+            });
+        });
+
+        function loadBookingInfo() {
+            // Lấy dữ liệu thực tế từ ViewBag
+            @{
+                var booking = ViewBag.Booking as SportsFieldBookingManagementWebsite.Models.Booking;
+            }
+            
+            const totalPrice = @(booking?.TotalPrice ?? 0);
+            
+            const fieldPrice = totalPrice;
+            const serviceFee = 0; 
+            
+            // Cập nhật UI
+            document.getElementById('fieldPrice').textContent = fieldPrice.toLocaleString() + '₫';
+            document.getElementById('serviceFee').textContent = serviceFee.toLocaleString() + '₫';
+            document.getElementById('totalPrice').textContent = totalPrice.toLocaleString() + '₫';
+            document.getElementById('paymentAmount').textContent = totalPrice.toLocaleString() + '₫';
+        }
+
+        function updatePaymentForm() {
+            // Không cần xử lý form thẻ tín dụng nữa
+            // Tất cả phương thức thanh toán đều không cần form bổ sung
+        }
+
+        function updatePaymentButton() {
+            const selectedMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+            const submitBtn = document.querySelector('button[type="submit"]');
+            const totalPrice = document.getElementById('totalPrice').textContent;
+            
+            switch(selectedMethod) {
+                case 'momo':
+                    submitBtn.innerHTML = '<i class="fas fa-wallet me-2"></i> Thanh Toán qua MoMo ' + totalPrice;
+                    break;
+                case 'onsite':
+                    submitBtn.innerHTML = '<i class="fas fa-map-marker-alt me-2"></i> Xác nhận đặt sân ' + totalPrice;
+                    break;
+            }
+        }
+
+        // Handle form submission
+        document.getElementById('paymentForm').addEventListener('submit', function(e) {
+            const selectedMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+            console.log('Form submitted with method:', selectedMethod);
+            
+            if (selectedMethod === 'onsite') {
+                e.preventDefault();
+                showOnsitePaymentConfirmation();
+            } else if (selectedMethod === 'momo') {
+                e.preventDefault();
+                processMoMoPayment();
+            }
+        });
+
+
+
+        function processMoMoPayment() {
+            // Lấy thông tin từ form
+            const totalPrice = document.getElementById('totalPrice').textContent;
+            const bookingId = @(ViewBag.Booking?.BookingId ?? 0);
+            const userName = '@(ViewBag.Booking?.User?.FullName ?? "Khách hàng")';
+            const fieldName = '@(ViewBag.Field?.Name ?? "Sân bóng")';
+            
+            // Tạo form ẩn để submit
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/Booking/CreateMomoPayment';
+            
+            // Thêm anti-forgery token
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const tokenInput = document.createElement('input');
+            tokenInput.type = 'hidden';
+            tokenInput.name = '__RequestVerificationToken';
+            tokenInput.value = token;
+            form.appendChild(tokenInput);
+            
+            // Thêm bookingId
+            const bookingIdInput = document.createElement('input');
+            bookingIdInput.type = 'hidden';
+            bookingIdInput.name = 'bookingId';
+            bookingIdInput.value = bookingId;
+            form.appendChild(bookingIdInput);
+            
+            // Submit form
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        function showOnsitePaymentConfirmation() {
+            // Lấy số tiền thực tế từ booking
+            const totalPrice = document.getElementById('totalPrice').textContent;
+            const bookingId = @(ViewBag.Booking?.BookingId ?? 0);
+            const userName = '@(ViewBag.Booking?.User?.FullName ?? "Khách hàng")';
+            const fieldName = '@(ViewBag.Field?.Name ?? "Sân bóng")';
+            
+            const modal = `
+                <div class="modal fade" id="onsitePaymentModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Xác nhận đặt sân</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="onsite-info">
+                                    <h6>Thông tin đặt sân</h6>
+                                    <p><strong>Sân:</strong> ${fieldName}</p>
+                                    <p><strong>Khách hàng:</strong> ${userName}</p>
+                                    <p><strong>Số tiền:</strong> ${totalPrice}</p>
+                                    <p><strong>Phương thức:</strong> Thanh toán tại sân</p>
+                                </div>
+                                <div class="alert alert-info mt-3">
+                                    <i class="fas fa-info-circle"></i>
+                                    Sân đã được đặt thành công! Bạn sẽ thanh toán khi đến sân. Vui lòng giữ thông tin này để xác nhận.
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                                <button type="button" class="btn btn-success" onclick="confirmOnsitePayment()">Xác nhận đặt sân</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', modal);
+            const modalElement = new bootstrap.Modal(document.getElementById('onsitePaymentModal'));
+            modalElement.show();
+            
+            // Remove modal after it's hidden
+            document.getElementById('onsitePaymentModal').addEventListener('hidden.bs.modal', function() {
+                this.remove();
+            });
+        }
+
+        function confirmOnsitePayment() {
+            if (confirm('Bạn xác nhận đặt sân với phương thức thanh toán tại sân?')) {
+                // Đóng modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('onsitePaymentModal'));
+                modal.hide();
+                
+                // Submit form với phương thức onsite
+                document.getElementById('selectedPaymentMethod').value = 'onsite';
+                document.getElementById('paymentForm').submit();
+            }
+        }
+    </script>
+}
+
+<style>
+    .payment-method-item {
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 15px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        height: 100%;
+    }
+
+    .payment-method-item:hover {
+        border-color: #007bff;
+        background-color: #f8f9fa;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .payment-method-item .form-check-input:checked + .form-check-label {
+        color: #007bff;
+    }
+
+    .payment-method-item .form-check-input:checked ~ .payment-method-item {
+        border-color: #007bff;
+        background-color: #e7f3ff;
+    }
+
+    .payment-method-item .form-check-input:checked + .form-check-label .payment-method-item {
+        border-color: #007bff;
+        background-color: #e7f3ff;
+    }
+
+    .payment-method-item .form-check-input:checked + .form-check-label {
+        border-color: #007bff;
+        background-color: #e7f3ff;
+    }
+
+    .form-check-input:checked + .form-check-label .payment-method-item {
+        border-color: #007bff;
+        background-color: #e7f3ff;
+    }
+
+    .form-check-input:checked ~ .payment-method-item {
+        border-color: #007bff;
+        background-color: #e7f3ff;
+    }
+
+    .h-40 {
+        height: 160px;
+    }
+
+    .object-cover {
+        object-fit: cover;
+    }
+
+    .space-y-2 > * + * {
+        margin-top: 0.5rem;
+    }
+
+    .space-y-3 > * + * {
+        margin-top: 0.75rem;
+    }
+
+    .space-y-4 > * + * {
+        margin-top: 1rem;
+    }
+
+    .space-y-6 > * + * {
+        margin-top: 1.5rem;
+    }
+
+    .text-decoration-none {
+        text-decoration: none;
+    }
+
+    .text-decoration-none:hover {
+        text-decoration: underline;
+    }
+
+    .btn-dark {
+        background-color: #212529;
+        border-color: #212529;
+    }
+
+    .btn-dark:hover {
+        background-color: #343a40;
+        border-color: #343a40;
+    }
+
+    .card {
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        border: none;
+        border-radius: 12px;
+    }
+
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        border-radius: 12px 12px 0 0 !important;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #ced4da;
+        padding: 0.75rem;
+    }
+
+    .form-control:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+    }
+
+    .alert-info {
+        background-color: #d1ecf1;
+        border-color: #bee5eb;
+        color: #0c5460;
+        border-radius: 8px;
+    }
+
+    .breadcrumb {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+    }
+
+    .breadcrumb-item a {
+        color: #007bff;
+        text-decoration: none;
+    }
+
+    .breadcrumb-item a:hover {
+        text-decoration: underline;
+    }
+
+    .breadcrumb-item.active {
+        color: #6c757d;
+    }
+</style>

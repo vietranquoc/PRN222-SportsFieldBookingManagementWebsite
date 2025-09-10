@@ -1,0 +1,278 @@
+@model SportsFieldBookingManagementWebsite.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký - SportField";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" />
+</head>
+<body>
+
+<div class="auth-container">
+    <div class="auth-background"></div>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-8">
+                <div class="auth-card">
+                    <div class="auth-header text-center mb-4">
+                        <div class="auth-logo mb-3">
+                            <img src="~/images/logo-large.svg" alt="SportField Logo" style="height: 60px; width: auto;">
+                        </div>
+                        <h2 class="auth-title">Đăng ký tài khoản</h2>
+                        <p class="auth-subtitle" id="roleDescription">Tham gia cộng đồng thể thao SportField</p>
+                    </div>
+
+                    <form asp-action="Register" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="Username" class="form-label">
+                                        <i class="fas fa-user me-2"></i>Tên đăng nhập
+                                    </label>
+                                    <input asp-for="Username" class="form-control form-control-lg" placeholder="Nhập tên đăng nhập">
+                                    <span asp-validation-for="Username" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="FullName" class="form-label">
+                                        <i class="fas fa-id-card me-2"></i>Họ và tên
+                                    </label>
+                                    <input asp-for="FullName" class="form-control form-control-lg" placeholder="Nhập họ và tên">
+                                    <span asp-validation-for="FullName" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="Email" class="form-label">
+                                <i class="fas fa-envelope me-2"></i>Email
+                            </label>
+                            <input asp-for="Email" class="form-control form-control-lg" placeholder="Nhập email của bạn">
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="PhoneNumber" class="form-label">
+                                <i class="fas fa-phone me-2"></i>Số điện thoại
+                            </label>
+                            <input asp-for="PhoneNumber" class="form-control form-control-lg" placeholder="Nhập số điện thoại">
+                            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="Role" class="form-label">
+                                <i class="fas fa-user-tag me-2"></i>Loại tài khoản
+                            </label>
+                            <div class="role-selection">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input asp-for="Role" class="form-check-input" type="radio" value="User" id="roleUser" checked>
+                                            <label class="form-check-label" for="roleUser">
+                                                <i class="fas fa-user me-2"></i>Người dùng thường
+                                            </label>
+                                            <div class="form-text small">Đặt lịch sân, đánh giá, tham gia cộng đồng</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input asp-for="Role" class="form-check-input" type="radio" value="Owner" id="roleOwner">
+                                            <label class="form-check-label" for="roleOwner">
+                                                <i class="fas fa-crown me-2"></i>Chủ sân bóng
+                                            </label>
+                                            <div class="form-text small">Quản lý sân, phụ kiện, khuyến mãi, đánh giá</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <span asp-validation-for="Role" class="text-danger"></span>
+                            
+                            <!-- Help Section -->
+                            <div class="mt-3 p-3 bg-light rounded">
+                                <h6 class="mb-2">
+                                    <i class="fas fa-info-circle me-2 text-info"></i>Thông tin về các loại tài khoản
+                                </h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="d-flex align-items-start mb-2">
+                                            <i class="fas fa-user text-primary me-2 mt-1"></i>
+                                            <div>
+                                                <strong>Người dùng thường:</strong>
+                                                <ul class="mb-0 mt-1 small">
+                                                    <li>Đặt lịch sân bóng</li>
+                                                    <li>Thuê phụ kiện thể thao</li>
+                                                    <li>Đánh giá và nhận xét</li>
+                                                    <li>Tham gia cộng đồng</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="d-flex align-items-start mb-2">
+                                            <i class="fas fa-crown text-warning me-2 mt-1"></i>
+                                            <div>
+                                                <strong>Chủ sân bóng:</strong>
+                                                <ul class="mb-0 mt-1 small">
+                                                    <li>Quản lý thông tin sân</li>
+                                                    <li>Quản lý đặt lịch</li>
+                                                    <li>Quản lý phụ kiện</li>
+                                                    <li>Tạo khuyến mãi</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="Password" class="form-label">
+                                        <i class="fas fa-lock me-2"></i>Mật khẩu
+                                    </label>
+                                    <div class="input-group">
+                                        <input asp-for="Password" class="form-control form-control-lg" placeholder="Nhập mật khẩu">
+                                        <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    <span asp-validation-for="Password" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="ConfirmPassword" class="form-label">
+                                        <i class="fas fa-lock me-2"></i>Xác nhận mật khẩu
+                                    </label>
+                                    <div class="input-group">
+                                        <input asp-for="ConfirmPassword" class="form-control form-control-lg" placeholder="Nhập lại mật khẩu">
+                                        <button class="btn btn-outline-secondary" type="button" id="toggleConfirmPassword">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="agreeTerms" required>
+                                <label class="form-check-label" for="agreeTerms">
+                                    Tôi đồng ý với <a href="#" class="text-decoration-none">điều khoản sử dụng</a> và <a href="#" class="text-decoration-none">chính sách bảo mật</a>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mb-3">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-user-plus me-2"></i>Đăng ký
+                            </button>
+                        </div>
+
+                        <div class="text-center">
+                            <p class="mb-0">
+                                Đã có tài khoản? 
+                                <a asp-action="Login" class="text-decoration-none fw-bold">Đăng nhập ngay</a>
+                            </p>
+                            <div class="mt-3">
+                                <a href="/" class="btn btn-outline-secondary btn-sm">
+                                    <i class="fas fa-home me-1"></i>Về trang chủ
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Toggle password visibility
+        function togglePasswordVisibility(inputId, buttonId) {
+            const passwordInput = document.getElementById(inputId);
+            const icon = document.querySelector(`#${buttonId} i`);
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        document.getElementById('togglePassword').addEventListener('click', function() {
+            togglePasswordVisibility('Password', 'togglePassword');
+        });
+
+        document.getElementById('toggleConfirmPassword').addEventListener('click', function() {
+            togglePasswordVisibility('ConfirmPassword', 'toggleConfirmPassword');
+        });
+
+        // Update role description based on selected role
+        document.addEventListener('DOMContentLoaded', function() {
+            const roleUserRadio = document.getElementById('roleUser');
+            const roleOwnerRadio = document.getElementById('roleOwner');
+            const roleDescription = document.getElementById('roleDescription');
+            const helpSection = document.querySelector('.bg-light.rounded');
+
+            function updateDescription() {
+                if (roleUserRadio.checked) {
+                    roleDescription.textContent = 'Tham gia cộng đồng thể thao SportField';
+                    helpSection.style.display = 'block';
+                } else if (roleOwnerRadio.checked) {
+                    roleDescription.textContent = 'Quản lý sân, phụ kiện, khuyến mãi, đánh giá';
+                    helpSection.style.display = 'block';
+                }
+            }
+
+            // Add visual feedback for role selection
+            function updateRoleSelection() {
+                const userCheck = document.getElementById('roleUser');
+                const ownerCheck = document.getElementById('roleOwner');
+                
+                if (userCheck.checked) {
+                    userCheck.closest('.form-check').classList.add('border-primary', 'bg-primary-subtle');
+                    ownerCheck.closest('.form-check').classList.remove('border-primary', 'bg-primary-subtle');
+                } else if (ownerCheck.checked) {
+                    ownerCheck.closest('.form-check').classList.add('border-warning', 'bg-warning-subtle');
+                    userCheck.closest('.form-check').classList.remove('border-warning', 'bg-warning-subtle');
+                }
+            }
+
+            roleUserRadio.addEventListener('change', function() {
+                updateDescription();
+                updateRoleSelection();
+            });
+            
+            roleOwnerRadio.addEventListener('change', function() {
+                updateDescription();
+                updateRoleSelection();
+            });
+            
+            updateDescription(); // Initial call to set the correct description
+            updateRoleSelection(); // Initial call to set the correct styling
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,508 @@
+@model List<CommunityPost>
+@{
+    ViewData["Title"] = "Quản lý Cộng đồng";
+    Layout = "_OwnerLayout";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-users me-2"></i>Quản lý Cộng đồng
+            </h1>
+            <p class="text-muted">Quản lý bài viết và bình luận liên quan đến sân của bạn</p>
+        </div>
+        <div>
+            <button id="exportBtn" class="btn btn-success me-2">
+                <i class="fas fa-file-excel me-2"></i>Xuất Excel
+            </button>
+            <button id="refreshBtn" class="btn btn-info">
+                <i class="fas fa-sync-alt me-2"></i>Làm mới
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Tổng Bài viết
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-file-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Tổng Bình luận
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @Model.Sum(p => p.CommunityComments?.Count ?? 0)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-comments fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Cần kiểm duyệt
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @Model.Count(p => p.Status == "Pending")
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Báo cáo
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @Model.Count(p => p.IsReported)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-flag fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Bộ lọc</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">Trạng thái</label>
+                    <select id="statusFilter" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="Approved">Đã duyệt</option>
+                        <option value="Pending">Chờ duyệt</option>
+                        <option value="Rejected">Từ chối</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Loại bài viết</label>
+                    <select id="typeFilter" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="Review">Đánh giá</option>
+                        <option value="Question">Câu hỏi</option>
+                        <option value="Share">Chia sẻ</option>
+                        <option value="Event">Sự kiện</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Báo cáo</label>
+                    <select id="reportFilter" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="reported">Có báo cáo</option>
+                        <option value="notReported">Không báo cáo</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Ngày đăng</label>
+                    <input type="date" id="dateFilter" class="form-control">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Community Posts Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Danh sách Bài viết</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="communityTable" class="table table-bordered" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tác giả</th>
+                            <th>Tiêu đề</th>
+                            <th>Loại</th>
+                            <th>Trạng thái</th>
+                            <th>Bình luận</th>
+                            <th>Ngày đăng</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var post in Model)
+                        {
+                            <tr>
+                                <td>@post.PostId</td>
+                                <td>
+                                    <strong>@post.User.UserName</strong>
+                                    <br><small class="text-muted">@post.User.Email</small>
+                                </td>
+                                <td>
+                                    <div class="text-truncate" style="max-width: 200px;" title="@post.Title">
+                                        @post.Title
+                                    </div>
+                                    <small class="text-muted">@post.Description</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">@post.Type</span>
+                                </td>
+                                <td>
+                                    @if (post.Status == "Approved")
+                                    {
+                                        <span class="badge bg-success">Đã duyệt</span>
+                                    }
+                                    else if (post.Status == "Pending")
+                                    {
+                                        <span class="badge bg-warning">Chờ duyệt</span>
+                                    }
+                                    else if (post.Status == "Rejected")
+                                    {
+                                        <span class="badge bg-danger">Từ chối</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@post.Status</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">@(post.CommunityComments?.Count ?? 0)</span>
+                                </td>
+                                <td>@post.PostDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-primary btn-sm" 
+                                                onclick="viewPost(@post.PostId)">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        @if (post.Status == "Pending")
+                                        {
+                                            <button type="button" class="btn btn-success btn-sm" 
+                                                    onclick="approvePost(@post.PostId)">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-danger btn-sm" 
+                                                    onclick="rejectPost(@post.PostId)">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        }
+                                        @if (post.IsReported)
+                                        {
+                                            <button type="button" class="btn btn-warning btn-sm" 
+                                                    onclick="reviewReport(@post.PostId)">
+                                                <i class="fas fa-flag"></i>
+                                            </button>
+                                        }
+                                        <button type="button" class="btn btn-info btn-sm" 
+                                                onclick="viewComments(@post.PostId)">
+                                            <i class="fas fa-comments"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-danger btn-sm" 
+                                                onclick="deletePost(@post.PostId)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Approval Alerts -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-warning">
+                <i class="fas fa-clock me-2"></i>Bài viết cần kiểm duyệt
+            </h6>
+        </div>
+        <div class="card-body">
+            @{
+                var pendingPosts = Model.Where(p => p.Status == "Pending").ToList();
+            }
+            @if (pendingPosts.Any())
+            {
+                <div class="alert alert-warning">
+                    <strong>Chú ý:</strong> Có @pendingPosts.Count bài viết đang chờ kiểm duyệt.
+                </div>
+                <div class="row">
+                    @foreach (var post in pendingPosts.Take(6))
+                    {
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card border-warning">
+                                <div class="card-body">
+                                    <h6 class="card-title mb-1">@post.Title</h6>
+                                    <p class="card-text text-muted mb-1">@post.User.UserName</p>
+                                    <small class="text-warning">
+                                        <i class="fas fa-clock me-1"></i>
+                                        @post.PostDate.ToString("dd/MM/yyyy")
+                                    </small>
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-success btn-sm me-1" 
+                                                onclick="approvePost(@post.PostId)">
+                                            <i class="fas fa-check me-1"></i>Duyệt
+                                        </button>
+                                        <button type="button" class="btn btn-danger btn-sm" 
+                                                onclick="rejectPost(@post.PostId)">
+                                            <i class="fas fa-times me-1"></i>Từ chối
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Không có bài viết nào cần kiểm duyệt!
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Reported Posts Alerts -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-danger">
+                <i class="fas fa-flag me-2"></i>Bài viết bị báo cáo
+            </h6>
+        </div>
+        <div class="card-body">
+            @{
+                var reportedPosts = Model.Where(p => p.IsReported).ToList();
+            }
+            @if (reportedPosts.Any())
+            {
+                <div class="alert alert-danger">
+                    <strong>Chú ý:</strong> Có @reportedPosts.Count bài viết bị báo cáo cần xem xét.
+                </div>
+                <div class="row">
+                    @foreach (var post in reportedPosts.Take(6))
+                    {
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card border-danger">
+                                <div class="card-body">
+                                    <h6 class="card-title mb-1">@post.Title</h6>
+                                    <p class="card-text text-muted mb-1">@post.User.UserName</p>
+                                    <small class="text-danger">
+                                        <i class="fas fa-flag me-1"></i>
+                                        Bị báo cáo
+                                    </small>
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-warning btn-sm" 
+                                                onclick="reviewReport(@post.PostId)">
+                                            <i class="fas fa-eye me-1"></i>Xem xét
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Không có bài viết nào bị báo cáo!
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Post Action Modal -->
+<div class="modal fade" id="postActionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Thao tác</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="postActionForm">
+                    <input type="hidden" id="postId" name="postId">
+                    <input type="hidden" id="actionType" name="actionType">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Lý do <span class="text-danger">*</span></label>
+                        <textarea id="actionReason" class="form-control" rows="3" 
+                                  placeholder="Nhập lý do cho thao tác này..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="confirmAction()">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Initialize DataTable
+            var table = $('#communityTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json'
+                },
+                pageLength: 25,
+                order: [[6, 'desc']]
+            });
+
+            // Filters
+            $('#statusFilter, #typeFilter, #reportFilter').on('change', function() {
+                applyFilters();
+            });
+
+            $('#dateFilter').on('change', function() {
+                applyFilters();
+            });
+
+            function applyFilters() {
+                var statusFilter = $('#statusFilter').val();
+                var typeFilter = $('#typeFilter').val();
+                var reportFilter = $('#reportFilter').val();
+                var dateFilter = $('#dateFilter').val();
+
+                table.draw();
+            }
+
+            // Custom filtering function
+            $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                var statusFilter = $('#statusFilter').val();
+                var typeFilter = $('#typeFilter').val();
+                var reportFilter = $('#reportFilter').val();
+                var dateFilter = $('#dateFilter').val();
+
+                var status = data[4];
+                var type = data[3];
+                var postDate = data[6];
+
+                // Status filter
+                if (statusFilter && !status.includes(statusFilter)) return false;
+
+                // Type filter
+                if (typeFilter && !type.includes(typeFilter)) return false;
+
+                // Date filter
+                if (dateFilter) {
+                    var filterDate = new Date(dateFilter);
+                    var postDateObj = new Date(postDate.split('/').reverse().join('-'));
+                    if (filterDate.toDateString() !== postDateObj.toDateString()) return false;
+                }
+
+                return true;
+            });
+
+            // Export button
+            $('#exportBtn').on('click', function() {
+                // TODO: Implement Excel export
+                toastr.info('Tính năng xuất Excel sẽ được triển khai sau');
+            });
+
+            // Refresh button
+            $('#refreshBtn').on('click', function() {
+                location.reload();
+            });
+        });
+
+        function viewPost(id) {
+            // TODO: Show post details modal
+            toastr.info('Xem chi tiết bài viết ID: ' + id);
+        }
+
+        function approvePost(id) {
+            $('#modalTitle').text('Duyệt Bài viết');
+            $('#postId').val(id);
+            $('#actionType').val('approve');
+            $('#actionReason').val('');
+            $('#postActionModal').modal('show');
+        }
+
+        function rejectPost(id) {
+            $('#modalTitle').text('Từ chối Bài viết');
+            $('#postId').val(id);
+            $('#actionType').val('reject');
+            $('#actionReason').val('');
+            $('#postActionModal').modal('show');
+        }
+
+        function reviewReport(id) {
+            // TODO: Show report details modal
+            toastr.info('Xem xét báo cáo cho bài viết ID: ' + id);
+        }
+
+        function viewComments(id) {
+            // TODO: Show comments modal
+            toastr.info('Xem bình luận cho bài viết ID: ' + id);
+        }
+
+        function confirmAction() {
+            var postId = $('#postId').val();
+            var actionType = $('#actionType').val();
+            var reason = $('#actionReason').val();
+
+            if (!reason.trim()) {
+                toastr.error('Vui lòng nhập lý do');
+                return;
+            }
+
+            // TODO: Send AJAX request to perform action
+            var action = actionType === 'approve' ? 'duyệt' : 'từ chối';
+            toastr.info(action + ' bài viết ID: ' + postId + ' với lý do: ' + reason);
+            
+            $('#postActionModal').modal('hide');
+        }
+
+        function deletePost(id) {
+            if (confirm('Bạn có chắc chắn muốn xóa bài viết này?')) {
+                // TODO: Send AJAX request to delete post
+                toastr.info('Xóa bài viết ID: ' + id);
+            }
+        }
+    </script>
+}

@@ -1,0 +1,472 @@
+@model SportsFieldBookingManagementWebsite.Models.User
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân - SportField";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" />
+</head>
+<body class="bg-light">
+
+<!-- Header -->
+<div class="bg-white shadow-sm border-bottom">
+    <div class="container py-4">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-4">
+                <a href="/" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Quay Lại
+                </a>
+                <div>
+                    <h1 class="text-3xl text-primary mb-1 d-flex align-items-center gap-2">
+                        <i class="fas fa-user me-2"></i>Hồ Sơ Cá Nhân
+                    </h1>
+                    <p class="text-muted mb-0">Quản lý thông tin và lịch sử sử dụng dịch vụ</p>
+                </div>
+            </div>
+            
+            <a href="/Auth/Logout" class="btn btn-outline-danger">
+                <i class="fas fa-sign-out-alt me-2"></i>Đăng Xuất
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <!-- Profile Header -->
+    <div class="card shadow-sm mb-5">
+        <div class="card-body p-4">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    <div class="position-relative">
+                        <div class="profile-avatar">
+                            <i class="fas fa-user-circle fa-5x text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <h2 class="text-2xl mb-0">@Model.FullName</h2>
+                        <span class="badge bg-primary fs-6">@Model.Role</span>
+                    </div>
+                    <p class="text-muted mb-1">@Model.Email</p>
+                    <p class="text-sm text-muted mb-0">
+                        Thành viên từ @Model.CreatedAt.ToString("MMMM yyyy", new System.Globalization.CultureInfo("vi-VN"))
+                    </p>
+                </div>
+
+                <div class="col-auto">
+                    <div class="d-flex gap-2">
+                        <a href="@Url.Action("Edit", "Profile")" class="btn btn-outline-primary">
+                            <i class="fas fa-edit me-2"></i>Chỉnh Sửa
+                        </a>
+                        <a href="@Url.Action("ChangePassword", "Profile")" class="btn btn-outline-secondary">
+                            <i class="fas fa-key me-2"></i>Đổi Mật Khẩu
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs nav-fill mb-4" id="profileTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile" type="button" role="tab">
+                <i class="fas fa-user me-2"></i>Thông Tin
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#history" type="button" role="tab">
+                <i class="fas fa-history me-2"></i>Lịch Sử
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats" type="button" role="tab">
+                <i class="fas fa-chart-bar me-2"></i>Thống Kê
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="profileTabsContent">
+        <!-- Profile Tab -->
+        <div class="tab-pane fade show active" id="profile" role="tabpanel">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user me-2"></i>Thông Tin Cá Nhân
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fas fa-envelope fa-lg text-muted"></i>
+                                <div>
+                                    <div class="text-sm text-muted">Email</div>
+                                    <div class="fw-bold">@Model.Email</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fas fa-phone fa-lg text-muted"></i>
+                                <div>
+                                    <div class="text-sm text-muted">Số Điện Thoại</div>
+                                    <div class="fw-bold">@Model.PhoneNumber</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fas fa-map-marker-alt fa-lg text-muted"></i>
+                                <div>
+                                    <div class="text-sm text-muted">Họ và Tên</div>
+                                    <div class="fw-bold">@Model.FullName</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fas fa-calendar fa-lg text-muted"></i>
+                                <div>
+                                    <div class="text-sm text-muted">Ngày Tham Gia</div>
+                                    <div class="fw-bold">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fas fa-user-tag fa-lg text-muted"></i>
+                                <div>
+                                    <div class="text-sm text-muted">Tên Đăng Nhập</div>
+                                    <div class="fw-bold">@Model.UserName</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="fas fa-circle fa-lg text-muted"></i>
+                                <div>
+                                    <div class="text-sm text-muted">Trạng Thái</div>
+                                    <span class="badge @(Model.IsActive ? "bg-success" : "bg-danger")">
+                                        @(Model.IsActive ? "Hoạt động" : "Không hoạt động")
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div class="tab-pane fade" id="history" role="tabpanel">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Lịch Sử Đặt Sân
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="historyContainer">
+                        @await Html.PartialAsync("_BookingHistory", Model)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Tab -->
+        <div class="tab-pane fade" id="stats" role="tabpanel">
+            <!-- Statistics Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4 mb-3">
+                    <div class="card bg-primary text-white text-center h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center justify-content-center gap-3">
+                                <div class="p-3 bg-white bg-opacity-25 rounded-circle">
+                                    <i class="fas fa-calendar-check fa-2x"></i>
+                                </div>
+                                <div>
+                                    <div class="h2 mb-1" id="totalBookingsCount">@(ViewBag.TotalBookings ?? 0)</div>
+                                    <div class="text-white-50">Tổng Lượt Đặt</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card bg-success text-white text-center h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center justify-content-center gap-3">
+                                <div class="p-3 bg-white bg-opacity-25 rounded-circle">
+                                    <i class="fas fa-check-circle fa-2x"></i>
+                                </div>
+                                <div>
+                                    <div class="h2 mb-1" id="completedBookingsCount">@(ViewBag.CompletedBookings ?? 0)</div>
+                                    <div class="text-white-50">Đã Hoàn Thành</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card bg-info text-white text-center h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center justify-content-center gap-3">
+                                <div class="p-3 bg-white bg-opacity-25 rounded-circle">
+                                    <i class="fas fa-star fa-2x"></i>
+                                </div>
+                                <div>
+                                    <div class="h2 mb-1">@(Model.Reviews?.Count ?? 0)</div>
+                                    <div class="text-white-50">Đánh Giá</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievements -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-trophy me-2"></i>Thành Tích
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="space-y-4">
+                        <div class="d-flex align-items-center gap-4 p-4 border rounded-lg">
+                            <div class="p-2 bg-warning bg-opacity-25 rounded-circle">
+                                <i class="fas fa-star fa-lg text-warning"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold">Khách Hàng Mới</div>
+                                <div class="text-muted small">
+                                    Hoàn thành lượt đặt sân đầu tiên
+                                </div>
+                            </div>
+                        </div>
+
+                        @if ((Model.Bookings?.Count(b => b.Status == "Completed") ?? 0) >= 5)
+                        {
+                            <div class="d-flex align-items-center gap-4 p-4 border rounded-lg">
+                                <div class="p-2 bg-primary bg-opacity-25 rounded-circle">
+                                    <i class="fas fa-trophy fa-lg text-primary"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold">Người Chơi Thường Xuyên</div>
+                                    <div class="text-muted small">
+                                        Hoàn thành 5 lượt đặt sân
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @if ((Model.Bookings?.Sum(b => b.TotalPrice) ?? 0) >= 1000000)
+                        {
+                            <div class="d-flex align-items-center gap-4 p-4 border rounded-lg">
+                                <div class="p-2 bg-purple bg-opacity-25 rounded-circle">
+                                    <i class="fas fa-star fa-lg text-purple"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold">Khách Hàng VIP</div>
+                                    <div class="text-muted small">
+                                        Chi tiêu trên 1.000.000 VNĐ
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Reviews -->
+            @if (Model.Reviews != null && Model.Reviews.Any())
+            {
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-star me-2"></i>Đánh Giá Gần Đây
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @foreach (var review in Model.Reviews)
+                        {
+                            <div class="border-bottom pb-3 mb-3">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h6 class="mb-1">@(review.Field?.Name ?? "Sân bóng")</h6>
+                                        <div class="text-warning">
+                                            @for (int i = 1; i <= 5; i++)
+                                            {
+                                                if (i <= review.Rating)
+                                                {
+                                                    <i class="fas fa-star"></i>
+                                                }
+                                                else
+                                                {
+                                                    <i class="far fa-star"></i>
+                                                }
+                                            }
+                                            <small class="ms-2 text-muted">@review.Rating/5</small>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">@review.ReviewDate.ToString("dd/MM/yyyy HH:mm")</small>
+                                </div>
+                                <p class="mb-0">@review.Comment</p>
+                                @if (!string.IsNullOrEmpty(review.OwnerResponse))
+                                {
+                                    <div class="mt-2 p-2 bg-light rounded">
+                                        <small class="text-muted">
+                                            <strong>Phản hồi từ chủ sân:</strong> @review.OwnerResponse
+                                        </small>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Initialize Bootstrap tabs
+    var triggerTabList = [].slice.call(document.querySelectorAll('#profileTabs button'))
+    triggerTabList.forEach(function (triggerEl) {
+        var tabTrigger = new bootstrap.Tab(triggerEl)
+    })
+
+    // AJAX pagination for history tab
+    function bindHistoryPagination() {
+        $(document).on('click', '.history-page-link', function (e) {
+            e.preventDefault();
+            var page = $(this).data('page');
+            var pageSize = $(this).data('pagesize') || 6;
+            if (!page || page < 1) return;
+            $.get('/Profile/History', { page: page, pageSize: pageSize })
+                .done(function (html) {
+                    $('#historyContainer').html(html);
+                })
+                .fail(function () {
+                    // fallback: reload
+                    window.location.href = '/Profile?page=' + page + '&pageSize=' + pageSize;
+                });
+        });
+    }
+    bindHistoryPagination();
+</script>
+</body>
+</html>
+
+<style>
+    body {
+        font-family: 'Poppins', sans-serif;
+    }
+    
+    .bg-light {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important;
+    }
+    
+    .card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+    
+    .card-header {
+        border-radius: 15px 15px 0 0 !important;
+        border: none;
+    }
+    
+    .nav-tabs {
+        border-bottom: 2px solid #e2e8f0;
+    }
+    
+    .nav-tabs .nav-link {
+        border: none;
+        border-radius: 10px 10px 0 0;
+        color: #6b7280;
+        font-weight: 500;
+        padding: 12px 24px;
+        transition: all 0.3s ease;
+    }
+    
+    .nav-tabs .nav-link:hover {
+        color: #374151;
+        background-color: #f3f4f6;
+    }
+    
+    .nav-tabs .nav-link.active {
+        color: #3b82f6;
+        background-color: white;
+        border-bottom: 3px solid #3b82f6;
+    }
+    
+    .profile-avatar {
+        width: 96px;
+        height: 96px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .space-y-4 > * + * {
+        margin-top: 1rem;
+    }
+    
+    .space-y-3 > * + * {
+        margin-top: 0.75rem;
+    }
+    
+    .bg-purple {
+        background-color: #8b5cf6 !important;
+    }
+    
+    .text-purple {
+        color: #8b5cf6 !important;
+    }
+    
+    .rounded-circle {
+        border-radius: 50% !important;
+    }
+    
+    .bg-opacity-25 {
+        --bs-bg-opacity: 0.25;
+    }
+    
+    .text-white-50 {
+        color: rgba(255, 255, 255, 0.5) !important;
+    }
+    
+    .h-100 {
+        height: 100% !important;
+    }
+    
+    .flex-1 {
+        flex: 1;
+    }
+    
+    .text-end {
+        text-align: right !important;
+    }
+    
+    .small {
+        font-size: 0.875em;
+    }
+</style>

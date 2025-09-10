@@ -1,0 +1,1068 @@
+@{
+    ViewData["Title"] = "Chọn thời gian";
+    var selectedField = ViewBag.SelectedField as SportsFieldBookingManagementWebsite.Services.FieldInfo;
+    var accessories = ViewBag.Accessories as List<SportsFieldBookingManagementWebsite.Services.AccessoryInfo>;
+    var promotions = ViewBag.Promotions as List<SportsFieldBookingManagementWebsite.Services.PromotionInfo>;
+}
+
+<div class="container mt-4">
+    <!-- CSRF Token for dynamic forms -->
+    @Html.AntiForgeryToken()
+    
+    <div class="row">
+        <div class="col-md-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "Booking")">Chọn sân</a></li>
+                    <li class="breadcrumb-item active">Chọn thời gian</li>
+                </ol>
+            </nav>
+
+            <!-- TOP SECTION: Date Picker and Field Info -->
+            <div class="row mb-4">
+                <!-- Left Panel - Date Picker -->
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Chọn Ngày</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3" id="calendarHeader">
+                                <div class="me-2">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="prevMonth">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                </div>
+                                <div class="flex-grow-1 text-center fw-bold" id="monthLabel"></div>
+                                <div class="ms-2">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="nextMonth">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="calendarContainer">
+                                <!-- Calendar sẽ được render bằng JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel - Field Information -->
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            @if (selectedField != null)
+                            {
+                                <div class="row">
+                                    <div class="col-md-5">
+                                        <img src="@(string.IsNullOrEmpty(selectedField.ImageUrl) ? "/images/default-field.jpg" : selectedField.ImageUrl)" 
+                                             class="img-fluid rounded mb-3" alt="@selectedField.Name"
+                                             onerror="this.src='/images/default-field.jpg'">
+                                    </div>
+                                    <div class="col-md-7">
+                                        <h4 class="text-success fw-bold mb-2">@selectedField.Name</h4>
+                                        <div class="mb-2">
+                                            <span class="badge bg-secondary me-1">Sân 11</span>
+                                            <span class="badge bg-secondary">Cỏ Tự Nhiên</span>
+                                        </div>
+                                        <p class="text-muted small mb-2">@selectedField.Description</p>
+                                        <p class="text-muted small mb-3">
+                                            <i class="fas fa-map-marker-alt me-1"></i>@selectedField.Location
+                                        </p>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-primary fw-bold fs-5">@selectedField.Price.ToString("N0") ₫ / giờ</span>
+                                            <div class="rating-stars">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    if (i <= selectedField.AverageRating)
+                                                    {
+                                                        <i class="fas fa-star text-warning"></i>
+                                                    }
+                                                    else if (i - selectedField.AverageRating < 1)
+                                                    {
+                                                        <i class="fas fa-star-half-alt text-warning"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="far fa-star text-warning"></i>
+                                                    }
+                                                }
+                                                <small class="ms-1">@selectedField.AverageRating.ToString("F1")</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BOTTOM SECTION: Available Time Slots -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Khung Giờ Có Sẵn</h5>
+                            <small class="text-muted" id="selectedDateInfo">Chọn ngày để xem khung giờ có sẵn</small>
+                        </div>
+                        <div class="card-body">
+                            <div id="timeSlotGrid" class="time-slot-grid">
+                                <!-- Time slots sẽ được render bằng JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phụ kiện và ưu đãi -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">Phụ kiện (tùy chọn)</h6>
+                        </div>
+                        <div class="card-body">
+                            @if (accessories?.Any() == true)
+                            {
+                                @foreach (var accessory in accessories)
+                                {
+                                    <div class="accessory-item d-flex align-items-center mb-3">
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1">@accessory.Name</h6>
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="text-primary">@accessory.RentalPrice.ToString("N0")đ</span>
+                                                <small class="text-muted">Còn lại: @accessory.Quantity</small>
+                                            </div>
+                                        </div>
+                                        <div class="ms-3">
+                                            <div class="input-group input-group-sm" style="width: 120px;">
+                                                <button class="btn btn-outline-secondary" type="button" onclick="decreaseQuantity(@accessory.AccessoryId)">-</button>
+                                                <input type="number" class="form-control text-center" id="quantity_@accessory.AccessoryId" 
+                                                       value="0" min="0" max="@accessory.Quantity" readonly
+                                                       data-accessory-name="@accessory.Name">
+                                                <button class="btn btn-outline-secondary" type="button" onclick="increaseQuantity(@accessory.AccessoryId)">+</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <p class="text-muted">Không có phụ kiện nào</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">Ưu đãi</h6>
+                        </div>
+                        <div class="card-body">
+                            @if (promotions?.Any() == true)
+                            {
+                                <div class="mb-3">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearPromotionSelection()">
+                                        <i class="fas fa-times"></i> Bỏ chọn ưu đãi
+                                    </button>
+                                </div>
+                                @foreach (var promotion in promotions)
+                                {
+                                    <div class="promotion-item mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="promotion" 
+                                                   id="promotion_@promotion.PromotionId" value="@promotion.PromotionId"
+                                                   data-promotion-name="@promotion.Name">
+                                            <label class="form-check-label" for="promotion_@promotion.PromotionId">
+                                                <div class="d-flex justify-content-between">
+                                                    <span><strong>@promotion.Name</strong></span>
+                                                    <span class="badge bg-success">-@promotion.DiscountPercentage%</span>
+                                                </div>
+                                                <small class="text-muted">@promotion.Description</small>
+                                                <div class="mt-1">
+                                                    <small class="text-success">
+                                                        <i class="fas fa-tag"></i> Giảm @promotion.DiscountPercentage% tổng hóa đơn
+                                                    </small>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <p class="text-muted">Không có ưu đãi nào</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tóm tắt và nút tiếp tục -->
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h6>Tóm tắt đặt lịch:</h6>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Sân:</strong> <span id="selectedFieldName">@(selectedField?.Name ?? "Không có")</span></p>
+                                            <p><strong>Thời gian:</strong> <span id="selectedTime">--</span></p>
+                                            <p><strong>Phụ kiện:</strong> <span id="selectedAccessories">Không có</span></p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>Giá sân:</strong> <span id="fieldPrice">0đ</span></p>
+                                            <p><strong>Phụ kiện:</strong> <span id="accessoryPrice">0đ</span></p>
+                                            <p><strong>Ưu đãi:</strong> <span id="discountAmount" class="text-success">0đ</span></p>
+                                            <hr>
+                                            <p><strong>Tổng cộng:</strong> <span id="totalPrice" class="text-primary fw-bold">0đ</span></p>
+                                            <div id="promotionInfo" class="mt-2" style="display: none;">
+                                                <small class="text-success">
+                                                    <i class="fas fa-gift"></i> <span id="appliedPromotion">Ưu đãi đã được áp dụng</span>
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-center justify-content-center">
+                                    <button type="button" class="btn btn-primary btn-lg" id="continueBtn" disabled>
+                                        <i class="fas fa-arrow-right"></i> Tiếp tục
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+    <script>
+        // Kiểm tra xem FullCalendar đã được load chưa
+        if (typeof FullCalendar === 'undefined') {
+            console.error('FullCalendar chưa được load!');
+            document.addEventListener('DOMContentLoaded', function() {
+                createSimpleCalendar();
+            });
+        }
+        let currentDate = new Date();
+        let calendarInstance = null; // FullCalendar instance when available
+        let selectedFieldId = @(selectedField?.FieldId ?? 0);
+        let selectedDate = null;
+        let selectedSlot = null;
+        let fieldPrice = @(selectedField?.Price ?? 0);
+
+        // Khởi tạo calendar
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCalendar();
+            updateSummary();
+            
+            // Event listeners
+            const prevBtn = document.getElementById('prevMonth');
+            if (prevBtn) {
+                prevBtn.addEventListener('click', previousMonth);
+            }
+            const nextBtn = document.getElementById('nextMonth');
+            if (nextBtn) {
+                nextBtn.addEventListener('click', nextMonth);
+            }
+            
+            const continueBtn = document.getElementById('continueBtn');
+            continueBtn.addEventListener('click', continueToPayment);
+            
+            // Thêm event listener cho các radio button ưu đãi
+            const promotionRadios = document.querySelectorAll('input[name="promotion"]');
+            promotionRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    console.log('Promotion selected:', this.value);
+                    updateSummary();
+                });
+            });
+            
+            // Thêm event listener cho việc bỏ chọn ưu đãi
+            promotionRadios.forEach(radio => {
+                radio.addEventListener('click', function() {
+                    // Nếu đã chọn rồi thì bỏ chọn
+                    if (this.checked && this.dataset.wasChecked === 'true') {
+                        this.checked = false;
+                        this.dataset.wasChecked = 'false';
+                        updateSummary();
+                    } else {
+                        // Đánh dấu là đã chọn
+                        this.dataset.wasChecked = 'true';
+                    }
+                });
+            });
+        });
+
+        function initializeCalendar() {
+            try {
+                const calendarEl = document.getElementById('calendarContainer');
+                if (typeof FullCalendar !== 'undefined') {
+                    const calendar = new FullCalendar.Calendar(calendarEl, {
+                        initialView: 'dayGridMonth',
+                        initialDate: currentDate,
+                        headerToolbar: false,
+                        selectable: true,
+                        dayHeaderContent: function(arg) {
+                            const viDays = ['CN','T2','T3','T4','T5','T6','T7'];
+                            const d = arg.date instanceof Date ? arg.date : new Date(arg.date);
+                            return viDays[d.getDay()];
+                        },
+                        selectConstraint: {
+                            start: new Date().setHours(0, 0, 0, 0), // Cho phép chọn từ đầu ngày hôm nay
+                            end: '2100-01-01'
+                        },
+                        select: function(info) {
+                            // Không cần kiểm tra alert, chỉ cần load slot
+                            selectedDate = info.startStr;
+                            loadFieldSlots(selectedDate);
+                            updateSummary();
+                        },
+                        dayCellDidMount: function(arg) {
+                            // Tô màu ngày có slot trống
+                            if (arg.date >= new Date().setHours(0, 0, 0, 0)) {
+                                arg.el.style.backgroundColor = '#e8f5e8';
+                            }
+                            
+                            // Chỉ disable các ngày trong quá khứ (không phải hôm nay)
+                            const today = new Date().setHours(0, 0, 0, 0);
+                            
+                            if (arg.date < today) {
+                                arg.el.style.backgroundColor = '#f8f9fa';
+                                arg.el.style.color = '#adb5bd';
+                                arg.el.style.cursor = 'not-allowed';
+                            }
+                        }
+                    });
+                    calendar.render();
+                    calendarInstance = calendar;
+                    updateMonthLabel(calendar.getDate());
+                } else {
+                    // Fallback nếu FullCalendar không có sẵn
+                    createSimpleCalendar();
+                }
+            } catch (error) {
+                console.error('Lỗi khi khởi tạo FullCalendar:', error);
+                // Fallback nếu có lỗi
+                createSimpleCalendar();
+            }
+        }
+
+        function previousMonth() {
+            if (calendarInstance) {
+                calendarInstance.prev();
+                updateMonthLabel(calendarInstance.getDate());
+            } else {
+                currentDate.setMonth(currentDate.getMonth() - 1);
+                createSimpleCalendar();
+                updateMonthLabel(currentDate);
+            }
+        }
+
+        function nextMonth() {
+            if (calendarInstance) {
+                calendarInstance.next();
+                updateMonthLabel(calendarInstance.getDate());
+            } else {
+                currentDate.setMonth(currentDate.getMonth() + 1);
+                createSimpleCalendar();
+                updateMonthLabel(currentDate);
+            }
+        }
+
+        function updateMonthLabel(dateObj) {
+            const labelEl = document.getElementById('monthLabel');
+            if (!labelEl) return;
+            const monthNames = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
+                               'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+            const dt = new Date(dateObj);
+            labelEl.textContent = `${monthNames[dt.getMonth()]} ${dt.getFullYear()}`;
+        }
+
+
+
+        async function loadFieldSlots(date) {
+            try {
+                // Gọi API để lấy khung giờ thực tế
+                const response = await fetch(`/Booking/GetFieldTimeSlots?fieldId=${selectedFieldId}&date=${date}`);
+                if (response.ok) {
+                    const slots = await response.json();
+                    renderTimeSlotGrid(slots, date);
+                } else {
+                    const gridEl = document.getElementById('timeSlotGrid');
+                    gridEl.innerHTML = '<div class="alert alert-warning">Không thể tải khung giờ. Vui lòng thử lại sau.</div>';
+                }
+                updateSelectedDateInfo(date);
+            } catch (error) {
+                const gridEl = document.getElementById('timeSlotGrid');
+                gridEl.innerHTML = '<div class="alert alert-danger">Lỗi khi tải khung giờ: ' + error.message + '</div>';
+                updateSelectedDateInfo(date);
+            }
+        }
+
+
+        function updateSelectedDateInfo(date) {
+            const dateObj = new Date(date + 'T00:00:00'); // Thêm timezone để đảm bảo chính xác
+            const dayNames = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+            const monthNames = ['tháng 1', 'tháng 2', 'tháng 3', 'tháng 4', 'tháng 5', 'tháng 6',
+                               'tháng 7', 'tháng 8', 'tháng 9', 'tháng 10', 'tháng 11', 'tháng 12'];
+
+            const dayName = dayNames[dateObj.getDay()];
+            const day = dateObj.getDate();
+            const month = monthNames[dateObj.getMonth()];
+            const year = dateObj.getFullYear();
+
+            const fieldName = '@(selectedField?.Name ?? "")';
+            document.getElementById('selectedDateInfo').textContent = `${dayName}, ${day} ${month}, ${year} • ${fieldName}`;
+        }
+
+        function renderTimeSlotGrid(slots, selectedDateStr) {
+            const gridEl = document.getElementById('timeSlotGrid');
+            gridEl.innerHTML = '';
+            selectedSlot = null;
+
+            const now = new Date();
+
+                        // Tạo grid 4 cột
+            const timeSlots = [];
+
+            // Sử dụng trực tiếp selectedDateStr để tránh vấn đề timezone
+            const selectedDateFormatted = selectedDateStr; // selectedDateStr đã có format YYYY-MM-DD
+
+            slots.forEach((slot, index) => {
+                const slotDate = new Date(slot.startTime);
+                // Format slot date to match selectedDateStr (YYYY-MM-DD)
+                const slotDateFormatted = slotDate.toISOString().split('T')[0];
+
+                // Chỉ xử lý slots thuộc ngày được chọn
+                if (slotDateFormatted !== selectedDateFormatted) {
+                    return; // Bỏ qua slot không thuộc ngày được chọn
+                }
+
+                const start = new Date(slot.startTime);
+                const end = new Date(slot.endTime);
+                const startStr = start.toTimeString().substring(0,5);
+                const endStr = end.toTimeString().substring(0,5);
+
+                // Kiểm tra slot có trong quá khứ không
+                const isPast = start <= now;
+
+                timeSlots.push({
+                    startTime: slot.startTime,
+                    endTime: slot.endTime,
+                    price: slot.price,
+                    totalPrice: slot.totalPrice,
+                    startStr: startStr,
+                    endStr: endStr,
+                    isPast: isPast,
+                    isAvailable: slot.isAvailable && !isPast
+                });
+
+            });
+
+            if (timeSlots.length === 0) {
+                gridEl.innerHTML = '<div class="alert alert-info">Không có khung giờ nào cho ngày này.</div>';
+                return;
+            }
+
+            // Sắp xếp theo thời gian
+            timeSlots.sort((a, b) => a.startStr.localeCompare(b.startStr));
+
+            // Tạo grid 4 cột
+            const columns = 4;
+            const rows = Math.ceil(timeSlots.length / columns);
+
+            for (let row = 0; row < rows; row++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'time-slot-row';
+
+                for (let col = 0; col < columns; col++) {
+                    const index = row * columns + col;
+                    if (index < timeSlots.length) {
+                        const timeSlot = timeSlots[index];
+                        const slotDiv = createTimeSlotElement(timeSlot);
+                        rowDiv.appendChild(slotDiv);
+                    } else {
+                        // Tạo div trống để giữ layout
+                        const emptyDiv = document.createElement('div');
+                        emptyDiv.className = 'time-slot-item empty';
+                        rowDiv.appendChild(emptyDiv);
+                    }
+                }
+
+                gridEl.appendChild(rowDiv);
+            }
+
+            updateSummary();
+        }
+
+        function createTimeSlotElement(timeSlot) {
+            const slotDiv = document.createElement('div');
+            slotDiv.className = `time-slot-item ${timeSlot.isAvailable ? 'available' : 'booked'}`;
+            
+            if (timeSlot.isPast) {
+                slotDiv.classList.add('past');
+            }
+            
+            let statusText = '';
+            if (timeSlot.isPast) {
+                statusText = 'Đã qua';
+            } else if (!timeSlot.isAvailable) {
+                statusText = 'Đã đặt';
+            } else {
+                statusText = 'Có sẵn';
+            }
+            
+            slotDiv.innerHTML = `
+                <div class="time-slot-time">${timeSlot.startStr} - ${timeSlot.endStr}</div>
+                <div class="time-slot-status">${statusText}</div>
+            `;
+            
+            if (timeSlot.isAvailable) {
+                slotDiv.addEventListener('click', () => {
+                    // Clear active từ tất cả slots
+                    document.querySelectorAll('.time-slot-item').forEach(el => el.classList.remove('active'));
+                    slotDiv.classList.add('active');
+                    selectedSlot = timeSlot;
+                    updateSummary();
+                });
+            }
+            
+            return slotDiv;
+        }
+
+        function increaseQuantity(accessoryId) {
+            const input = document.getElementById(`quantity_${accessoryId}`);
+            const max = parseInt(input.getAttribute('max'));
+            if (input.value < max) {
+                input.value = parseInt(input.value) + 1;
+                updateSummary();
+            }
+        }
+
+        function decreaseQuantity(accessoryId) {
+            const input = document.getElementById(`quantity_${accessoryId}`);
+            if (input.value > 0) {
+                input.value = parseInt(input.value) - 1;
+                updateSummary();
+            }
+        }
+
+        function clearPromotionSelection() {
+            const promotionRadios = document.querySelectorAll('input[name="promotion"]');
+            promotionRadios.forEach(radio => {
+                radio.checked = false;
+                radio.dataset.wasChecked = 'false';
+            });
+            updateSummary();
+        }
+        
+        function updateSummary() {
+            // Cập nhật thời gian đã chọn
+            if (selectedSlot) {
+                const start = new Date(selectedSlot.startTime).toTimeString().substring(0,5);
+                const end = new Date(selectedSlot.endTime).toTimeString().substring(0,5);
+                document.getElementById('selectedTime').textContent = `${start} - ${end}`;
+            } else {
+                document.getElementById('selectedTime').textContent = '--';
+            }
+            
+            // Tính giá
+            calculatePrice();
+            
+            // Kiểm tra nút tiếp tục
+            const continueBtn = document.getElementById('continueBtn');
+            continueBtn.disabled = !selectedSlot;
+        }
+
+        function calculatePrice() {
+            if (!selectedSlot) {
+                return;
+            }
+            
+            // Giá sân theo slot
+            const totalFieldPrice = Number(selectedSlot.price || selectedSlot.totalPrice);
+            
+            // Phụ kiện
+            let accessoryPrice = 0;
+            let accessoryNames = [];
+            @if (accessories?.Any() == true)
+            {
+                @foreach (var accessory in accessories)
+                {
+                    <text>
+                    const quantity_@accessory.AccessoryId = parseInt(document.getElementById('quantity_@accessory.AccessoryId').value);
+                    if (quantity_@accessory.AccessoryId > 0) {
+                        accessoryPrice += @accessory.RentalPrice * quantity_@accessory.AccessoryId;
+                        const accessoryName = document.getElementById('quantity_@accessory.AccessoryId').getAttribute('data-accessory-name') || 'Phụ kiện';
+                        accessoryNames.push(accessoryName + ' x' + quantity_@accessory.AccessoryId);
+                    }
+                    </text>
+                }
+            }
+            
+            // Ưu đãi
+            const selectedPromotion = document.querySelector('input[name="promotion"]:checked');
+            let discountAmount = 0;
+            let promotionName = '';
+            
+            if (selectedPromotion) {
+                const promotionId = selectedPromotion.value;
+                promotionName = selectedPromotion.getAttribute('data-promotion-name') || 'Ưu đãi';
+                
+                @if (promotions?.Any() == true)
+                {
+                    @foreach (var promotion in promotions)
+                    {
+                        <text>
+                        if (promotionId == '@promotion.PromotionId') {
+                            discountAmount = (totalFieldPrice + accessoryPrice) * @promotion.DiscountPercentage / 100;
+                        }
+                        </text>
+                    }
+                }
+            }
+            
+            const totalPrice = totalFieldPrice + accessoryPrice - discountAmount;
+            
+            // Cập nhật UI
+            document.getElementById('fieldPrice').textContent = `${totalFieldPrice.toLocaleString()}đ`;
+            document.getElementById('accessoryPrice').textContent = `${accessoryPrice.toLocaleString()}đ`;
+            document.getElementById('discountAmount').textContent = `${discountAmount.toLocaleString()}đ`;
+            document.getElementById('totalPrice').textContent = `${totalPrice.toLocaleString()}đ`;
+            
+            // Cập nhật phụ kiện đã chọn
+            if (accessoryNames.length > 0) {
+                const accessoriesText = accessoryNames.join(', ');
+                document.getElementById('selectedAccessories').textContent = accessoriesText;
+                // Thêm title attribute để hiển thị tooltip khi hover
+                document.getElementById('selectedAccessories').title = accessoriesText;
+            } else {
+                document.getElementById('selectedAccessories').textContent = 'Không có';
+                document.getElementById('selectedAccessories').title = '';
+            }
+            
+            // Cập nhật thông tin ưu đãi
+            const promotionInfo = document.getElementById('promotionInfo');
+            if (selectedPromotion && discountAmount > 0) {
+                promotionInfo.style.display = 'block';
+                try {
+                    const promotionText = `Ưu đãi: ${promotionName} (-${discountAmount.toLocaleString()}đ)`;
+                    document.getElementById('appliedPromotion').textContent = promotionText;
+                } catch (error) {
+                    document.getElementById('appliedPromotion').textContent = `Ưu đãi đã được áp dụng (-${discountAmount.toLocaleString()}đ)`;
+                }
+            } else {
+                promotionInfo.style.display = 'none';
+            }
+            
+
+        }
+
+        function continueToPayment() {
+            try {
+                if (!selectedSlot) {
+                    alert('Vui lòng chọn khung giờ trước khi tiếp tục!');
+                    return;
+                }
+                
+                // Tạo form và submit
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/Booking/SelectField';
+                
+                // Thêm các input fields
+                const addInput = (name, value) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = name;
+                    input.value = value;
+                    form.appendChild(input);
+                };
+                
+                addInput('fieldId', selectedFieldId);
+                addInput('startTime', selectedSlot.startTime);
+                addInput('endTime', selectedSlot.endTime);
+                addInput('fieldPrice', selectedSlot.price || selectedSlot.totalPrice);
+                
+                // Thêm ưu đãi
+                const selectedPromotion = document.querySelector('input[name="promotion"]:checked');
+                if (selectedPromotion) {
+                    addInput('promotionId', selectedPromotion.value);
+                }
+                
+                // Thêm phụ kiện
+                let accessories = [];
+                @if (accessories?.Any() == true)
+                {
+                    @foreach (var accessory in accessories)
+                    {
+                        <text>
+                        const quantity_@accessory.AccessoryId = parseInt(document.getElementById('quantity_@accessory.AccessoryId').value);
+                        if (quantity_@accessory.AccessoryId > 0) {
+                            accessories.push('@accessory.AccessoryId|' + quantity_@accessory.AccessoryId);
+                        }
+                        </text>
+                    }
+                }
+                
+                if (accessories.length > 0) {
+                    addInput('accessories', accessories.join('|'));
+                }
+                
+                // Thêm anti-forgery token
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                addInput('__RequestVerificationToken', token);
+                
+                // Submit form
+                document.body.appendChild(form);
+                form.submit();
+                
+            } catch (error) {
+                console.error('Error in continueToPayment:', error);
+                alert('Có lỗi xảy ra khi chuyển trang. Vui lòng thử lại.');
+            }
+        }
+
+
+
+        // Fallback calendar nếu FullCalendar không hoạt động
+        function createSimpleCalendar() {
+            const container = document.getElementById('calendarContainer');
+            if (!container) return;
+            
+            const currentMonth = currentDate.getMonth();
+            const currentYear = currentDate.getFullYear();
+            updateMonthLabel(currentDate);
+            
+            let calendarHTML = `
+                <div class="calendar-grid">
+                    <div class="calendar-header">
+                        <div class="calendar-day-header">CN</div>
+                        <div class="calendar-day-header">T2</div>
+                        <div class="calendar-day-header">T3</div>
+                        <div class="calendar-day-header">T4</div>
+                        <div class="calendar-day-header">T5</div>
+                        <div class="calendar-day-header">T6</div>
+                        <div class="calendar-day-header">T7</div>
+                    </div>
+                    <div class="calendar-body">
+            `;
+            
+            // Tính ngày đầu tiên của tháng
+            const firstDay = new Date(currentYear, currentMonth, 1);
+            const lastDay = new Date(currentYear, currentMonth + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+            
+            // Tạo các ngày
+            for (let week = 0; week < 6; week++) {
+                calendarHTML += '<div class="calendar-week">';
+                for (let day = 0; day < 7; day++) {
+                    const currentDateObj = new Date(startDate);
+                    currentDateObj.setDate(startDate.getDate() + week * 7 + day);
+                    
+                    const isCurrentMonth = currentDateObj.getMonth() === currentMonth;
+                    const isToday = currentDateObj.toDateString() === new Date().toDateString();
+                    const isPast = currentDateObj < new Date().setHours(0, 0, 0, 0); // Chỉ so sánh ngày, không so sánh giờ
+                    
+                    let dayClass = 'calendar-day';
+                    if (isToday) dayClass += ' today';
+                    if (isPast) dayClass += ' past';
+                    if (!isCurrentMonth) dayClass += ' other-month';
+                    
+                    calendarHTML += `
+                        <div class="${dayClass}" data-date="${currentDateObj.toISOString().split('T')[0]}">
+                            <span class="day-number">${currentDateObj.getDate()}</span>
+                        </div>
+                    `;
+                }
+                calendarHTML += '</div>';
+            }
+            
+            calendarHTML += '</div></div>';
+            container.innerHTML = calendarHTML;
+            
+            // Thêm event listener cho các ngày
+            container.querySelectorAll('.calendar-day:not(.past):not(.other-month)').forEach(day => {
+                day.addEventListener('click', function() {
+                    // Xóa active class từ tất cả ngày
+                    container.querySelectorAll('.calendar-day').forEach(d => d.classList.remove('active'));
+                    // Thêm active class cho ngày được chọn
+                    this.classList.add('active');
+                    
+                    const selectedDateStr = this.getAttribute('data-date');
+                    selectedDate = selectedDateStr;
+                    loadFieldSlots(selectedDateStr);
+                    updateSummary();
+                });
+            });
+        }
+    </script>
+}
+
+<style>
+    .accessory-item {
+        padding: 15px;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+
+    .accessory-item:hover {
+        border-color: #007bff;
+        box-shadow: 0 2px 8px rgba(0,123,255,0.1);
+    }
+    
+    .accessory-item input[type="number"] {
+        border-color: #007bff;
+    }
+    
+    .accessory-item input[type="number"]:focus {
+        border-color: #0056b3;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+    }
+
+    .promotion-item {
+        padding: 10px;
+        border: 1px solid #eee;
+        border-radius: 6px;
+        transition: all 0.3s ease;
+    }
+
+    .promotion-item:hover {
+        border-color: #28a745;
+        background-color: #f8fff9;
+    }
+    
+    .promotion-item input[type="radio"]:checked + label {
+        background-color: #e8f5e8;
+        border-color: #28a745;
+        border-radius: 6px;
+        padding: 8px;
+        margin: -8px;
+    }
+    
+    .promotion-item input[type="radio"]:checked + label .badge {
+        background-color: #198754 !important;
+    }
+
+    .rating-stars {
+        font-size: 14px;
+    }
+
+    #calendarContainer {
+        min-height: 400px;
+    }
+
+    .fc-daygrid-day.fc-day-today {
+        background-color: #fff3cd !important;
+    }
+
+    .fc-daygrid-day.fc-day-past {
+        background-color: #f8f9fa !important;
+    }
+
+    /* Fallback Calendar Styles */
+    .calendar-grid {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .calendar-header {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .calendar-day-header {
+        padding: 10px;
+        text-align: center;
+        font-weight: bold;
+        color: #495057;
+        border-right: 1px solid #dee2e6;
+    }
+
+    .calendar-day-header:last-child {
+        border-right: none;
+    }
+
+    .calendar-body {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+    }
+
+    .calendar-week {
+        display: contents;
+    }
+
+    .calendar-day {
+        padding: 15px 10px;
+        text-align: center;
+        border-right: 1px solid #dee2e6;
+        border-bottom: 1px solid #dee2e6;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        min-height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .calendar-day:nth-child(7n) {
+        border-right: none;
+    }
+
+    .calendar-day:hover:not(.past):not(.other-month) {
+        background-color: #e3f2fd;
+        transform: scale(1.05);
+    }
+
+    .calendar-day.active {
+        background-color: #2196f3 !important;
+        color: white;
+        font-weight: bold;
+    }
+
+    .calendar-day.today {
+        background-color: #fff3cd;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .calendar-day.today:hover {
+        background-color: #ffeaa7 !important;
+        transform: scale(1.05);
+    }
+
+    .calendar-day.past {
+        background-color: #f8f9fa;
+        color: #adb5bd;
+        cursor: not-allowed;
+    }
+
+    .calendar-day.past:hover {
+        background-color: #f8f9fa !important;
+        transform: none !important;
+    }
+
+    .calendar-day.other-month {
+        background-color: #f8f9fa;
+        color: #adb5bd;
+    }
+
+    .day-number {
+        font-size: 16px;
+    }
+    
+    /* Time Slot Grid Styles */
+    .time-slot-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .time-slot-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+    }
+
+    .time-slot-item {
+        padding: 20px 15px;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background-color: white;
+        min-height: 90px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .time-slot-item.available {
+        border-color: #28a745;
+        background-color: white;
+        color: #000;
+    }
+
+    .time-slot-item.available:hover {
+        background-color: #e8f5e8;
+        border-color: #198754;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(40, 167, 69, 0.2);
+    }
+
+    .time-slot-item.booked {
+        border-color: #dee2e6;
+        background-color: #f8f9fa;
+        color: #6c757d;
+        cursor: not-allowed;
+    }
+
+    .time-slot-item.past {
+        border-color: #dc3545;
+        background-color: #f8d7da;
+        color: #721c24;
+        cursor: not-allowed;
+    }
+
+    .time-slot-item.active {
+        background-color: #007bff !important;
+        border-color: #0056b3 !important;
+        color: white !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+    }
+
+    .time-slot-item.empty {
+        border: none;
+        background-color: transparent;
+        cursor: default;
+    }
+
+    .time-slot-time {
+        font-size: 16px;
+        font-weight: bold;
+        margin-bottom: 5px;
+        text-align: center;
+        line-height: 1.2;
+    }
+
+    .time-slot-status {
+        font-size: 14px;
+        font-weight: 500;
+    }
+    
+    /* Styling cho phần tóm tắt */
+    #selectedAccessories {
+        cursor: help;
+        border-bottom: 1px dotted #007bff;
+        transition: all 0.2s ease;
+    }
+    
+    #selectedAccessories:hover {
+        color: #007bff;
+        border-bottom-color: #0056b3;
+    }
+    
+    #promotionInfo {
+        background-color: #f8fff9;
+        border: 1px solid #d4edda;
+        border-radius: 6px;
+        padding: 8px 12px;
+    }
+</style>

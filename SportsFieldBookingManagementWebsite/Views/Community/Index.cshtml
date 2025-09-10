@@ -1,0 +1,71 @@
+@model List<SportsFieldBookingManagementWebsite.Models.CommunityPost>
+@{
+    ViewData["Title"] = "Cộng đồng";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Cộng đồng</h2>
+        <a class="btn btn-primary" href="@Url.Action("Create", "Community")">Đăng bài</a>
+    </div>
+
+    <form class="row g-2 mb-3" method="get">
+        <div class="col-sm-4">
+            <select name="type" class="form-select">
+                <option value="">Tất cả loại</option>
+                <option value="TimDoi">Tìm đối</option>
+                <option value="TimSan">Tìm sân</option>
+                <option value="General">Khác</option>
+            </select>
+        </div>
+        <div class="col-sm-6">
+            <input class="form-control" name="location" placeholder="Khu vực" value="@ViewBag.SelectedLocation" />
+        </div>
+        <div class="col-sm-2">
+            <button class="btn btn-outline-secondary w-100" type="submit">Lọc</button>
+        </div>
+    </form>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="list-group">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var p in Model)
+            {
+                <a class="list-group-item list-group-item-action" href="@Url.Action("Details", new { id = p.PostId })">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1">@p.Title</h5>
+                        <small>@p.PostDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                    </div>
+                    <p class="mb-1">@p.Description</p>
+                    <small>
+                        <span class="badge bg-info me-2">@p.Type</span>
+                        @if (!string.IsNullOrWhiteSpace(p.Location))
+                        {
+                            <span><i class="bi bi-geo-alt"></i> @p.Location</span>
+                        }
+                        <span class="ms-2 text-muted">bởi @p.User?.UserName</span>
+                        @if (p.IsReported)
+                        {
+                            <span class="badge bg-danger ms-2">Bị báo cáo</span>
+                        }
+                    </small>
+                </a>
+            }
+        }
+        else
+        {
+            <div class="text-muted">Chưa có bài viết nào.</div>
+        }
+    </div>
+</div>
+
+

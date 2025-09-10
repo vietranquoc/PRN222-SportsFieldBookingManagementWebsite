@@ -1,0 +1,318 @@
+﻿@{
+    ViewData["Title"] = "SportField - Đặt lịch sân bóng hàng đầu Việt Nam";
+}
+
+<!-- Hero Section -->
+<section class="hero-section text-white text-center position-relative overflow-hidden">
+    <div class="hero-background"></div>
+    <div class="container position-relative">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <!-- Trophy Icon -->
+                <div class="d-flex justify-content-center mb-4">
+                    <div class="trophy-icon-wrapper">
+                        <i class="fas fa-trophy fa-2x text-white"></i>
+                    </div>
+                </div>
+                
+                <!-- Main Title -->
+                <h1 class="display-3 fw-bold mb-4 animate__animated animate__fadeInDown">
+                    Hệ Thống Đặt Sân Bóng
+                    <span class="d-block text-warning">Hàng Đầu Việt Nam</span>
+                </h1>
+                
+                <!-- Description -->
+                <p class="lead mb-5 animate__animated animate__fadeInUp animate__delay-1s">
+                    Đặt sân bóng đá dễ dàng, nhanh chóng với hệ thống quản lý hiện đại. 
+                    Hơn @(ViewBag.TotalFields is null ? 0 : (int)ViewBag.TotalFields) sân bóng chất lượng cao đang chờ bạn!
+                </p>
+
+                <!-- Call-to-Action Buttons -->
+                <div class="hero-buttons animate__animated animate__fadeInUp animate__delay-2s mb-5">
+                    <a href="/Booking" class="btn btn-primary btn-lg me-3 mb-2">
+                        <i class="fas fa-calendar-alt me-2"></i>Đặt Sân Ngay
+                    </a>
+                    <a href="#features" class="btn btn-outline-light btn-lg mb-2">
+                        <i class="fas fa-bolt me-2"></i>Tính Năng Chính
+                    </a>
+                </div>
+                
+                <!-- Statistics Section -->
+                <div class="stats-section animate__animated animate__fadeInUp animate__delay-3s">
+                    <div class="row justify-content-center">
+                        <div class="col-md-4 mb-3">
+                            <div class="stat-item text-center">
+                                <div class="stat-number display-6 fw-bold">@((ViewBag.TotalFields is null ? 0 : (int)ViewBag.TotalFields))+</div>
+                                <div class="stat-label text-white-50">Sân Bóng</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="stat-item text-center">
+                                <div class="stat-number display-6 fw-bold">@((ViewBag.AveragePrice is null ? 0m : (decimal)ViewBag.AveragePrice).ToString("N0")) ₫</div>
+                                <div class="stat-label text-white-50">Giá Trung Bình</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="stat-item text-center">
+                                <div class="stat-number display-6 fw-bold">24/7</div>
+                                <div class="stat-label text-white-50">Hỗ Trợ</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Search Section -->
+<section class="search-section py-5 bg-light">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="search-card bg-white rounded-4 shadow-lg p-4">
+                    <h3 class="text-center mb-4">
+                        <i class="fas fa-search me-2 text-primary"></i>Tìm sân bóng
+                    </h3>
+                    <form method="get" action="/Booking">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <select class="form-select form-select-lg" name="location">
+                                    <option value="">Chọn khu vực</option>
+                                    @foreach (var location in ViewBag.Locations ?? new List<string>())
+                                    {
+                                        <option value="@location">@location</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <select class="form-select form-select-lg" name="fieldType">
+                                    <option value="">Loại sân</option>
+                                    @foreach (var fieldType in ViewBag.FieldTypes ?? new List<string>())
+                                    {
+                                        <option value="@fieldType">@fieldType</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="submit" class="btn btn-primary btn-lg w-100">
+                                    <i class="fas fa-search me-2"></i>Tìm kiếm
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-center mt-3">
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <a href="/Booking" class="btn btn-primary">
+                                    <i class="fas fa-calendar-plus me-2"></i>Đặt lịch ngay
+                                </a>
+                            }
+                            else
+                            {
+                                <small class="text-muted">Chưa có tài khoản? </small>
+                                <a href="/Auth/Register" class="text-decoration-none fw-bold text-primary">Đăng ký ngay</a>
+                                <small class="text-muted ms-2">hoặc</small>
+                                <a href="/Auth/Login" class="text-decoration-none fw-bold text-primary ms-1">Đăng nhập</a>
+                            }
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="features-section py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold mb-3">Tại sao chọn SportField?</h2>
+            <p class="lead text-muted">Những tính năng vượt trội giúp bạn đặt lịch dễ dàng và nhanh chóng</p>
+        </div>
+        
+        <div class="row g-4">
+            @{
+                var features = new[]
+                {
+                    new { Icon = "fas fa-clock", Color = "text-primary", Title = "Đặt lịch 24/7", Description = "Đặt lịch mọi lúc, mọi nơi. Hệ thống hoạt động liên tục, không giới hạn thời gian." },
+                    new { Icon = "fas fa-shield-alt", Color = "text-success", Title = "Thanh toán an toàn", Description = "Tích hợp nhiều phương thức thanh toán, bảo mật thông tin tuyệt đối." },
+                    new { Icon = "fas fa-users", Color = "text-warning", Title = "Cộng đồng sôi động", Description = "Kết nối với những người yêu thể thao, chia sẻ kinh nghiệm và tìm đối thủ." },
+                    new { Icon = "fas fa-mobile-alt", Color = "text-info", Title = "Đặt Sân Dễ Dàng", Description = "Giao diện thân thiện, đặt sân chỉ với vài cú click. Xem lịch trống theo thời gian thực." },
+                    new { Icon = "fas fa-chart-line", Color = "text-danger", Title = "Thống kê chi tiết", Description = "Theo dõi lịch sử đặt lịch, chi phí và thống kê sử dụng sân." },
+                    new { Icon = "fas fa-headset", Color = "text-secondary", Title = "Hỗ trợ 24/7", Description = "Đội ngũ hỗ trợ chuyên nghiệp, sẵn sàng giải đáp mọi thắc mắc." }
+                };
+            }
+            
+            @foreach (var feature in features)
+            {
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card text-center p-4 h-100">
+                        <div class="feature-icon mb-3">
+                            <i class="@feature.Icon fa-3x @feature.Color"></i>
+                        </div>
+                        <h4 class="mb-3">@feature.Title</h4>
+                        <p class="text-muted">@feature.Description</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Popular Fields Section -->
+<section class="popular-fields py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold mb-3">Sân bóng nổi bật</h2>
+            <p class="lead text-muted">Những sân bóng được yêu thích nhất với đánh giá cao từ cộng đồng</p>
+        </div>
+        
+        <div class="row g-4">
+            @foreach (var field in ViewBag.PopularFields ?? new List<dynamic>())
+            {
+                <div class="col-lg-4 col-md-6">
+                    <div class="field-card bg-white rounded-4 shadow-sm h-100 overflow-hidden">
+                        <div class="field-image position-relative">
+                            <img src="@field.ImageUrl" alt="@field.Name" class="img-fluid w-100" style="height: 200px; object-fit: cover;">
+                            <div class="field-rating position-absolute top-0 end-0 m-3">
+                                <span class="badge bg-warning text-dark">
+                                    <i class="fas fa-star me-1"></i>@field.Rating.ToString("F1")
+                                </span>
+                            </div>
+                        </div>
+                        <div class="field-content p-4">
+                            <h5 class="mb-2">@field.Name</h5>
+                            <p class="text-muted mb-3">
+                                <i class="fas fa-map-marker-alt me-2 text-primary"></i>@field.Location
+                            </p>
+                            <div class="field-info d-flex justify-content-between align-items-center mb-3">
+                                <span class="badge bg-primary">@field.Type</span>
+                                <span class="text-success fw-bold">@field.Price.ToString("N0")đ</span>
+                            </div>
+                            <div class="field-stats mb-3">
+                                <small class="text-muted">
+                                    <i class="fas fa-comments me-1"></i>@field.ReviewCount đánh giá
+                                </small>
+                            </div>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <a href="/Booking" class="btn btn-outline-primary w-100">
+                                    <i class="fas fa-calendar-plus me-2"></i>Đặt lịch
+                                </a>
+                            }
+                            else
+                            {
+                                <a href="/Auth/Login" class="btn btn-outline-primary w-100">
+                                    <i class="fas fa-calendar-plus me-2"></i>Đặt lịch
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials Section -->
+<section class="testimonials py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold mb-3">Khách hàng nói gì?</h2>
+            <p class="lead text-muted">Những đánh giá chân thực từ người dùng SportField</p>
+</div>
+        
+        <div class="row g-4">
+            @foreach (var testimonial in ViewBag.Testimonials ?? new List<dynamic>())
+            {
+                <div class="col-lg-4 col-md-6">
+                    <div class="testimonial-card bg-white rounded-4 shadow-sm p-4 h-100">
+                        <div class="testimonial-rating mb-3">
+                            @for (int i = 0; i < 5; i++)
+                            {
+                                if (i < testimonial.Rating)
+                                {
+                                    <i class="fas fa-star text-warning"></i>
+                                }
+                                else
+                                {
+                                    <i class="far fa-star text-warning"></i>
+                                }
+                            }
+                        </div>
+                        <p class="testimonial-text mb-3">"@testimonial.Comment"</p>
+                        <div class="testimonial-author d-flex align-items-center">
+                            <div class="author-avatar me-3">
+                                <i class="fas fa-user-circle fa-2x text-primary"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-0">@testimonial.AuthorName</h6>
+                                <small class="text-muted">@testimonial.AuthorTitle</small>
+                                <br>
+                                <small class="text-muted">@testimonial.CreatedAt.ToString("dd/MM/yyyy")</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta-section py-5 bg-primary text-white text-center">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h2 class="display-5 fw-bold mb-4">Sẵn sàng đặt lịch sân bóng?</h2>
+                <p class="lead mb-4">
+                    Tham gia cộng đồng thể thao lớn nhất Việt Nam. 
+                    Đặt lịch ngay hôm nay và tận hưởng những trận đấu tuyệt vời!
+                </p>
+                <div class="cta-buttons">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        @if (User.IsInRole("Owner"))
+                        {
+                            <a href="/Owner/Dashboard" class="btn btn-light btn-lg me-3 mb-2">
+                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                            </a>
+                            <a href="/Owner/Fields" class="btn btn-outline-light btn-lg me-3 mb-2">
+                                <i class="fas fa-futbol me-2"></i>Quản lý sân
+                            </a>
+                            <a href="/Owner/Bookings" class="btn btn-outline-light btn-lg mb-2">
+                                <i class="fas fa-calendar-check me-2"></i>Quản lý đặt lịch
+                            </a>
+                        }
+                        else
+                        {
+                            <a href="/Profile" class="btn btn-light btn-lg me-3 mb-2">
+                                <i class="fas fa-user me-2"></i>Hồ sơ cá nhân
+                            </a>
+                            <a href="/Booking" class="btn btn-outline-light btn-lg me-3 mb-2">
+                                <i class="fas fa-calendar-alt me-2"></i>Đặt lịch ngay
+                            </a>
+                        }
+                        <a href="/Auth/Logout" class="btn btn-outline-light btn-lg mb-2">
+                            <i class="fas fa-sign-out-alt me-2"></i>Đăng xuất
+                        </a>
+                    }
+                    else
+                    {
+                        <a href="/Auth/Register" class="btn btn-light btn-lg me-3 mb-2">
+                            <i class="fas fa-user-plus me-2"></i>Đăng ký ngay
+                        </a>
+                        <a href="/Auth/Login" class="btn btn-outline-light btn-lg me-3 mb-2">
+                            <i class="fas fa-sign-in-alt me-2"></i>Đăng nhập
+                        </a>
+                        <a href="/Booking" class="btn btn-outline-light btn-lg mb-2">
+                            <i class="fas fa-calendar-alt me-2"></i>Đặt lịch ngay
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+

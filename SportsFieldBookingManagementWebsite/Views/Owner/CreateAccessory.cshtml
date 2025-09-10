@@ -1,0 +1,226 @@
+@model SportsFieldBookingManagementWebsite.ViewModels.AccessoryCreateViewModel
+@{
+    ViewData["Title"] = "Thêm Phụ kiện mới";
+    Layout = "_OwnerLayout";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-plus me-2"></i>Thêm Phụ kiện mới
+            </h1>
+            <p class="text-muted">Thêm phụ kiện mới vào kho</p>
+        </div>
+        <a href="@Url.Action("Accessories", "Owner")" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Quay lại
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Main Form -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Thông tin Phụ kiện</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreateAccessory" method="post" id="accessoryForm">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="mb-3">
+                                    <label asp-for="FieldIds" class="form-label">Sân <span class="text-danger">*</span></label>
+                                    <select asp-for="FieldIds" class="form-select">
+                                        <option value="">-- Chọn sân --</option>
+                                        @if (ViewBag.Fields != null)
+                                        {
+                                            @foreach (var field in ViewBag.Fields)
+                                            {
+                                                <option value="@field.FieldId">@field.Name</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="FieldIds" class="text-danger"></span>
+                                    <div class="form-text">Chọn sân mà phụ kiện này sẽ được sử dụng</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Name" class="form-label">Tên phụ kiện <span class="text-danger">*</span></label>
+                                    <input asp-for="Name" class="form-control" placeholder="Ví dụ: Bóng đá, Áo pitch, Giày đá bóng">
+                                    <span asp-validation-for="Name" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="TotalQuantity" class="form-label">Tổng số lượng <span class="text-danger">*</span></label>
+                                    <input asp-for="TotalQuantity" class="form-control" type="number" min="1" placeholder="0">
+                                    <span asp-validation-for="TotalQuantity" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="RentalPrice" class="form-label">Giá thuê <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input asp-for="RentalPrice" class="form-control" type="number" step="1000" min="0" placeholder="0">
+                                <span class="input-group-text">VNĐ</span>
+                            </div>
+                            <span asp-validation-for="RentalPrice" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="reset" class="btn btn-secondary">
+                                <i class="fas fa-undo me-2"></i>Làm mới
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Lưu Phụ kiện
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Help Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-info">
+                        <i class="fas fa-info-circle me-2"></i>Hướng dẫn
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6 class="text-primary">Thông tin bắt buộc:</h6>
+                        <ul class="list-unstyled small">
+                            <li><i class="fas fa-check text-success me-2"></i>Tên phụ kiện</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Số lượng</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Giá thuê</li>
+                        </ul>
+                    </div>
+                    <div class="mb-3">
+                        <h6 class="text-primary">Ví dụ phụ kiện:</h6>
+                        <ul class="list-unstyled small">
+                            <li><i class="fas fa-basketball-ball text-primary me-2"></i>Bóng đá, bóng rổ</li>
+                            <li><i class="fas fa-tshirt text-primary me-2"></i>Áo pitch, áo thi đấu</li>
+                            <li><i class="fas fa-shoe-prints text-primary me-2"></i>Giày đá bóng, giày thể thao</li>
+                            <li><i class="fas fa-dumbbell text-primary me-2"></i>Dụng cụ tập luyện</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-success">
+                        <i class="fas fa-eye me-2"></i>Xem trước
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div id="previewCard" class="text-center">
+                        <div class="bg-light rounded p-4">
+                            <i class="fas fa-basketball-ball fa-3x text-muted mb-3"></i>
+                            <p class="text-muted mb-0">Nhập thông tin để xem trước</p>
+                        </div>
+                    </div>
+                    <div id="accessoryPreview" class="d-none">
+                        <div class="card border-primary">
+                            <div class="card-body text-center">
+                                <i class="fas fa-basketball-ball fa-2x text-primary mb-2"></i>
+                                <h6 id="previewName" class="card-title mb-1"></h6>
+                                <p class="card-text text-muted mb-1">
+                                    Số lượng: <span id="previewQuantity" class="badge bg-primary"></span>
+                                </p>
+                                <p class="card-text text-success fw-bold">
+                                    Giá thuê: <span id="previewPrice"></span>đ
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Form validation
+            $('#accessoryForm').on('submit', function(e) {
+                var isValid = true;
+                
+                // Check required fields
+                if (!$('#Name').val().trim()) {
+                    $('#Name').addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $('#Name').removeClass('is-invalid');
+                }
+
+                if (!$('#TotalQuantity').val() || $('#TotalQuantity').val() <= 0) {
+                    $('#TotalQuantity').addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $('#TotalQuantity').removeClass('is-invalid');
+                }
+
+                if (!$('#RentalPrice').val() || $('#RentalPrice').val() <= 0) {
+                    $('#RentalPrice').addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $('#RentalPrice').removeClass('is-invalid');
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    toastr.error('Vui lòng điền đầy đủ thông tin bắt buộc');
+                }
+            });
+
+            // Live preview
+            $('#Name, #TotalQuantity, #RentalPrice').on('input', function() {
+                updatePreview();
+            });
+
+            function updatePreview() {
+                var name = $('#Name').val().trim();
+                var quantity = $('#TotalQuantity').val();
+                var price = $('#RentalPrice').val();
+
+                if (name && quantity && price) {
+                    $('#previewName').text(name);
+                    $('#previewQuantity').text(quantity);
+                    $('#previewPrice').text(parseInt(price).toLocaleString('vi-VN'));
+                    
+                    $('#previewCard').addClass('d-none');
+                    $('#accessoryPreview').removeClass('d-none');
+                } else {
+                    $('#previewCard').removeClass('d-none');
+                    $('#accessoryPreview').addClass('d-none');
+                }
+            }
+
+            // Auto-format price
+            $('#RentalPrice').on('input', function() {
+                var value = this.value.replace(/[^\d]/g, '');
+                if (value) {
+                    this.value = parseInt(value).toLocaleString('vi-VN');
+                }
+            });
+
+            // Auto-format price on blur
+            $('#RentalPrice').on('blur', function() {
+                var value = this.value.replace(/[^\d]/g, '');
+                if (value) {
+                    this.value = parseInt(value);
+                }
+            });
+        });
+    </script>
+}

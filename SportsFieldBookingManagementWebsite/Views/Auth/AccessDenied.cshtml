@@ -1,0 +1,75 @@
+@{
+    ViewData["Title"] = "Truy cập bị từ chối - SportField";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" />
+</head>
+<body>
+
+<div class="auth-container">
+    <div class="auth-background"></div>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-8">
+                <div class="auth-card">
+                    <div class="auth-header text-center mb-4">
+                        <div class="auth-logo mb-3">
+                            <img src="~/images/logo-large.svg" alt="SportField Logo" style="height: 60px; width: auto;">
+                        </div>
+                        <div class="text-center mb-4">
+                            <i class="fas fa-exclamation-triangle text-warning" style="font-size: 4rem;"></i>
+                        </div>
+                        <h2 class="auth-title text-danger">Truy cập bị từ chối</h2>
+                        <p class="auth-subtitle">Bạn không có quyền truy cập vào trang này</p>
+                    </div>
+
+                    <div class="alert alert-warning" role="alert">
+                        <h5 class="alert-heading">
+                            <i class="fas fa-shield-alt me-2"></i>Quyền truy cập bị hạn chế
+                        </h5>
+                        <p class="mb-0">
+                            Trang bạn đang cố gắng truy cập yêu cầu quyền hạn đặc biệt. 
+                            Vui lòng liên hệ với quản trị viên nếu bạn tin rằng đây là một lỗi.
+                        </p>
+                    </div>
+
+                    <div class="d-grid gap-3">
+                        <a href="/" class="btn btn-primary btn-lg">
+                            <i class="fas fa-home me-2"></i>Về trang chủ
+                        </a>
+                        <a href="/Auth/Login" class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>Đăng nhập với tài khoản khác
+                        </a>
+                        <a href="/Auth/Register" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-user-plus me-2"></i>Đăng ký tài khoản mới
+                        </a>
+                    </div>
+
+                    <div class="mt-4 text-center">
+                        <small class="text-muted">
+                            Nếu bạn cần hỗ trợ, vui lòng liên hệ: 
+                            <a href="mailto:support@sportfield.com" class="text-decoration-none">support@sportfield.com</a>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

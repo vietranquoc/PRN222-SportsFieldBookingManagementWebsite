@@ -1,0 +1,138 @@
+@{
+    ViewData["Title"] = "Thanh toán thành công";
+    var booking = ViewBag.Booking as SportsFieldBookingManagementWebsite.Models.Booking;
+    var paymentMethod = ViewBag.PaymentMethod as string;
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0">
+                <div class="card-body text-center p-5">
+                    <!-- Icon thành công -->
+                    <div class="mb-4">
+                        <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                    </div>
+
+                    <!-- Tiêu đề -->
+                    <h2 class="text-success mb-3">Đặt lịch thành công!</h2>
+                    
+                    <!-- Thông báo -->
+                    <p class="text-muted mb-4">
+                        @if (paymentMethod == "cod" || paymentMethod == "onsite")
+                        {
+                            <text>Bạn đã đặt lịch thành công với hình thức thanh toán khi nhận sân.</text>
+                        }
+                        else if (paymentMethod == "momo")
+                        {
+                            <text>Bạn đã thanh toán thành công qua ví MoMo. Đang chờ xác nhận từ chủ sân.</text>
+                        }
+                        else
+                        {
+                            <text>Giao dịch của bạn đã được xử lý thành công.</text>
+                        }
+                    </p>
+
+                    <!-- Thông tin booking -->
+                    @if (booking != null)
+                    {
+                        <div class="card bg-light border-0 mb-4">
+                            <div class="card-body">
+                                <h6 class="text-primary mb-3">Thông tin đặt lịch</h6>
+                                <div class="row text-start">
+                                    <div class="col-md-6">
+                                        <p><strong>Mã đặt lịch:</strong> BK@(booking.BookingId.ToString("D3"))</p>
+                                        <p><strong>Sân:</strong> @(booking.Field?.Name ?? "N/A")</p>
+                                        <p><strong>Ngày:</strong> @booking.StartTime.ToString("dd/MM/yyyy")</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><strong>Thời gian:</strong> @booking.StartTime.ToString("HH:mm") - @booking.EndTime.ToString("HH:mm")</p>
+                                        <p><strong>Tổng tiền:</strong> @booking.TotalPrice.ToString("N0")đ</p>
+                                        <p><strong>Trạng thái:</strong> 
+                                            @{
+                                                var statusClass = booking.Status switch
+                                                {
+                                                    "PendingPayment" => "bg-secondary",
+                                                    "PendingOwner" => "bg-warning",
+                                                    "Confirmed" => "bg-success",
+                                                    "Cancelled" => "bg-danger",
+                                                    "Completed" => "bg-info",
+                                                    _ => "bg-secondary"
+                                                };
+                                                var statusText = booking.Status switch
+                                                {
+                                                    "PendingPayment" => "Chờ thanh toán",
+                                                    "PendingOwner" => "Chờ xác nhận",
+                                                    "Confirmed" => "Đã xác nhận",
+                                                    "Cancelled" => "Đã hủy",
+                                                    "Completed" => "Hoàn thành",
+                                                    _ => booking.Status
+                                                };
+                                            }
+                                            <span class="badge @statusClass">@statusText</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Hướng dẫn tiếp theo -->
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-info-circle me-2"></i>Hướng dẫn tiếp theo</h6>
+                        <ul class="text-start mb-0">
+                            @if (paymentMethod == "cod" || paymentMethod == "onsite")
+                            {
+                                <li>Vui lòng đến sân đúng giờ đã đặt</li>
+                                <li>Thanh toán trực tiếp tại sân</li>
+                                <li>Chủ sân sẽ xác nhận khi bạn đến</li>
+                            }
+                            else if (paymentMethod == "momo")
+                            {
+                                <li>Thanh toán đã hoàn tất qua MoMo</li>
+                                <li>Chủ sân sẽ xác nhận trong thời gian sớm nhất</li>
+                            }
+                            <li>Kiểm tra email để xem chi tiết đặt lịch</li>
+                            <li>Liên hệ hotline 1900-xxxx nếu cần hỗ trợ</li>
+                        </ul>
+                    </div>
+
+                    <!-- Nút hành động -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                        <a href="/" class="btn btn-primary btn-lg me-md-2">
+                            <i class="fas fa-home me-2"></i>Về trang chủ
+                        </a>
+                        <a href="/Profile" class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-user me-2"></i>Xem hồ sơ
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border-radius: 15px;
+    }
+    
+    .card-body {
+        border-radius: 15px;
+    }
+    
+    .alert {
+        border-radius: 10px;
+        border: none;
+    }
+    
+    .btn {
+        border-radius: 8px;
+        padding: 12px 24px;
+    }
+    
+    .badge {
+        font-size: 0.9em;
+        padding: 8px 12px;
+    }
+</style>

@@ -1,0 +1,122 @@
+@model SportsFieldBookingManagementWebsite.Models.CommunityPost
+@{
+    ViewData["Title"] = "Chi tiết bài viết";
+}
+
+<div class="container py-4">
+    <a class="btn btn-link" href="@Url.Action("Index")">← Quay lại</a>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h3 class="mb-1">@Model.Title</h3>
+                    <div class="text-muted">
+                        <span class="badge bg-info me-2">@Model.Type</span>
+                        @if (!string.IsNullOrWhiteSpace(Model.Location))
+                        {
+                            <span><i class="bi bi-geo-alt"></i> @Model.Location</span>
+                        }
+                        <span class="ms-2">@Model.PostDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                        <span class="ms-2">bởi @Model.User?.UserName</span>
+                    </div>
+                </div>
+                <form method="post" action="@Url.Action("Report", new { id = Model.PostId })">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-flag"></i> Báo cáo
+                    </button>
+                </form>
+            </div>
+            <hr />
+            <div style="white-space: pre-wrap;">@Model.Description</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Bình luận (@(Model.CommunityComments?.Count ?? 0))</div>
+        <div class="card-body">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form method="post" action="@Url.Action("AddComment")" class="mb-3">
+                    <input type="hidden" name="postId" value="@Model.PostId" />
+                    <div class="input-group">
+                        <input class="form-control" name="comment" placeholder="Viết bình luận..." />
+                        <button class="btn btn-primary" type="submit">Gửi</button>
+                    </div>
+                    @Html.AntiForgeryToken()
+                </form>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    Vui lòng <a href="@Url.Action("Login", "Auth")">đăng nhập</a> để bình luận.
+                </div>
+            }
+
+            <div id="commentsContainer">
+            @if (Model.CommunityComments != null && Model.CommunityComments.Any())
+            {
+                foreach (var c in Model.CommunityComments.OrderByDescending(x => x.CommentDate))
+                {
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <strong>@c.User?.UserName</strong>
+                            <small class="text-muted">@c.CommentDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                        </div>
+                        <div style="white-space: pre-wrap;" class="mt-1">@c.Comment</div>
+                    </div>
+                    <hr />
+                }
+            }
+            else
+            {
+                <div class="text-muted">Chưa có bình luận.</div>
+            }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script>
+        (function() {
+            const postId = '@Model.PostId';
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl('/hubs/community')
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on('ReceiveComment', function(data) {
+                if (data && data.postId && data.postId.toString() === postId.toString()) {
+                    const container = document.getElementById('commentsContainer');
+                    const wrapper = document.createElement('div');
+                    wrapper.innerHTML = `
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <strong>${data.userName || 'Người dùng'}</strong>
+                                <small class="text-muted">${data.commentDate}</small>
+                            </div>
+                            <div style="white-space: pre-wrap;" class="mt-1"></div>
+                        </div>
+                        <hr />`;
+                    wrapper.querySelector('div.mt-1').innerText = data.comment || '';
+                    container.prepend(wrapper);
+                }
+            });
+
+            connection.start().then(function () {
+                connection.invoke('JoinPostGroup', postId);
+            }).catch(function (err) {
+                console.error(err.toString());
+            });
+
+            window.addEventListener('beforeunload', function() {
+                try { connection.invoke('LeavePostGroup', postId); } catch {}
+            });
+        })();
+    </script>
+}
+
+

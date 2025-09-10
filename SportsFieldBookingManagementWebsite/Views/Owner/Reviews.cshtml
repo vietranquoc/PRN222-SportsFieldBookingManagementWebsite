@@ -1,0 +1,526 @@
+@model List<Review>
+@{
+    ViewData["Title"] = "Quản lý Đánh giá";
+    Layout = "_OwnerLayout";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-star me-2"></i>Quản lý Đánh giá
+            </h1>
+            <p class="text-muted">Xem và phản hồi đánh giá từ khách hàng</p>
+        </div>
+        <div>
+            <button id="exportBtn" class="btn btn-success me-2">
+                <i class="fas fa-file-excel me-2"></i>Xuất Excel
+            </button>
+            <button id="refreshBtn" class="btn btn-info">
+                <i class="fas fa-sync-alt me-2"></i>Làm mới
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Tổng Đánh giá
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-star fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Điểm TB
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @(Model.Any() ? Model.Average(r => r.Rating).ToString("F1") : "0.0")
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-star-half-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Đánh giá thấp
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @Model.Count(r => r.Rating <= 2)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Chưa phản hồi
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @Model.Count(r => string.IsNullOrEmpty(r.OwnerResponse))
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-comment-dots fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Bộ lọc</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">Điểm đánh giá</label>
+                    <select id="ratingFilter" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="5">5 sao</option>
+                        <option value="4">4 sao</option>
+                        <option value="3">3 sao</option>
+                        <option value="2">2 sao</option>
+                        <option value="1">1 sao</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Trạng thái phản hồi</label>
+                    <select id="responseFilter" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="responded">Đã phản hồi</option>
+                        <option value="notResponded">Chưa phản hồi</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Sân</label>
+                    <select id="fieldFilter" class="form-select">
+                        <option value="">Tất cả sân</option>
+                        @foreach (var field in Model.Select(r => r.Field).Distinct())
+                        {
+                            <option value="@field.Name">@field.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Ngày đánh giá</label>
+                    <input type="date" id="dateFilter" class="form-control">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reviews Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Danh sách Đánh giá</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="reviewsTable" class="table table-bordered" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Khách hàng</th>
+                            <th>Sân</th>
+                            <th>Điểm</th>
+                            <th>Nội dung</th>
+                            <th>Ngày đánh giá</th>
+                            <th>Phản hồi</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var review in Model)
+                        {
+                            <tr>
+                                <td>@review.ReviewId</td>
+                                <td>
+                                    <strong>@review.User.UserName</strong>
+                                    <br><small class="text-muted">@review.User.Email</small>
+                                </td>
+                                <td>@review.Field.Name</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-2">
+                                            @for (int i = 1; i <= 5; i++)
+                                            {
+                                                if (i <= review.Rating)
+                                                {
+                                                    <i class="fas fa-star text-warning"></i>
+                                                }
+                                                else
+                                                {
+                                                    <i class="far fa-star text-muted"></i>
+                                                }
+                                            }
+                                        </div>
+                                        <span class="badge @(review.Rating >= 4 ? "bg-success" : review.Rating >= 3 ? "bg-warning" : "bg-danger")">
+                                            @review.Rating/5
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="text-truncate" style="max-width: 200px;" title="@review.Comment">
+                                        @review.Comment
+                                    </div>
+                                </td>
+                                <td>@review.ReviewDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    @if (string.IsNullOrEmpty(review.OwnerResponse))
+                                    {
+                                        <span class="badge bg-warning">Chưa phản hồi</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Đã phản hồi</span>
+                                        <br><small class="text-muted">@review.ResponseDate?.ToString("dd/MM/yyyy")</small>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-primary btn-sm" 
+                                                onclick="viewReview(@review.ReviewId)">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        @if (string.IsNullOrEmpty(review.OwnerResponse))
+                                        {
+                                            <button type="button" class="btn btn-success btn-sm" 
+                                                    onclick="respondToReview(@review.ReviewId)">
+                                                <i class="fas fa-reply"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-info btn-sm" 
+                                                    onclick="editResponse(@review.ReviewId)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        }
+                                        <button type="button" class="btn btn-danger btn-sm" 
+                                                onclick="deleteReview(@review.ReviewId)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Rating Alerts -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>Cảnh báo Đánh giá thấp
+            </h6>
+        </div>
+        <div class="card-body">
+            @{
+                var lowRatingReviews = Model.Where(r => r.Rating <= 2).ToList();
+            }
+            @if (lowRatingReviews.Any())
+            {
+                <div class="alert alert-warning">
+                    <strong>Chú ý:</strong> Có @lowRatingReviews.Count đánh giá có điểm thấp (≤2 sao) cần xem xét.
+                </div>
+                <div class="row">
+                    @foreach (var review in lowRatingReviews.Take(6))
+                    {
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card border-warning">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <div class="me-2">
+                                            @for (int i = 1; i <= 5; i++)
+                                            {
+                                                if (i <= review.Rating)
+                                                {
+                                                    <i class="fas fa-star text-warning"></i>
+                                                }
+                                                else
+                                                {
+                                                    <i class="far fa-star text-muted"></i>
+                                                }
+                                            }
+                                        </div>
+                                        <span class="badge bg-danger">@review.Rating/5</span>
+                                    </div>
+                                    <h6 class="card-title mb-1">@review.Field.Name</h6>
+                                    <p class="card-text text-muted mb-1">@review.User.UserName</p>
+                                    <small class="text-danger">
+                                        <i class="fas fa-comment me-1"></i>
+                                        @(review.Comment.Length > 50 ? review.Comment.Substring(0, 50) + "..." : review.Comment)
+                                    </small>
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-warning btn-sm" 
+                                                onclick="respondToReview(@review.ReviewId)">
+                                            <i class="fas fa-reply me-1"></i>Phản hồi
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Không có đánh giá nào có điểm thấp!
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Review Response Modal -->
+<div class="modal fade" id="responseModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Phản hồi Đánh giá</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="responseForm">
+                    <input type="hidden" id="reviewId" name="reviewId">
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Khách hàng</label>
+                            <input type="text" id="customerName" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Sân</label>
+                            <input type="text" id="fieldName" class="form-control" readonly>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Điểm đánh giá</label>
+                            <div id="ratingDisplay"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Ngày đánh giá</label>
+                            <input type="text" id="reviewDate" class="form-control" readonly>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Nội dung đánh giá</label>
+                        <textarea id="reviewComment" class="form-control" rows="3" readonly></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Phản hồi của bạn <span class="text-danger">*</span></label>
+                        <textarea id="ownerResponse" class="form-control" rows="4" 
+                                  placeholder="Nhập phản hồi của bạn..."></textarea>
+                        <div class="form-text">Phản hồi sẽ được hiển thị công khai</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveResponse()">Gửi Phản hồi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Initialize DataTable
+            var table = $('#reviewsTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json'
+                },
+                pageLength: 25,
+                order: [[5, 'desc']]
+            });
+
+            // Filters
+            $('#ratingFilter, #responseFilter, #fieldFilter').on('change', function() {
+                applyFilters();
+            });
+
+            $('#dateFilter').on('change', function() {
+                applyFilters();
+            });
+
+            function applyFilters() {
+                var ratingFilter = $('#ratingFilter').val();
+                var responseFilter = $('#responseFilter').val();
+                var fieldFilter = $('#fieldFilter').val();
+                var dateFilter = $('#dateFilter').val();
+
+                table.draw();
+            }
+
+            // Custom filtering function
+            $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                var ratingFilter = $('#ratingFilter').val();
+                var responseFilter = $('#responseFilter').val();
+                var fieldFilter = $('#fieldFilter').val();
+                var dateFilter = $('#dateFilter').val();
+
+                var rating = parseInt(data[3].match(/\d+/)[0]);
+                var field = data[2];
+                var hasResponse = data[6].includes('Đã phản hồi');
+                var reviewDate = data[5];
+
+                // Rating filter
+                if (ratingFilter && rating != parseInt(ratingFilter)) return false;
+
+                // Field filter
+                if (fieldFilter && field !== fieldFilter) return false;
+
+                // Response filter
+                if (responseFilter === 'responded' && !hasResponse) return false;
+                if (responseFilter === 'notResponded' && hasResponse) return false;
+
+                // Date filter
+                if (dateFilter) {
+                    var filterDate = new Date(dateFilter);
+                    var reviewDateObj = new Date(reviewDate.split('/').reverse().join('-'));
+                    if (filterDate.toDateString() !== reviewDateObj.toDateString()) return false;
+                }
+
+                return true;
+            });
+
+            // Export button
+            $('#exportBtn').on('click', function() {
+                // TODO: Implement Excel export
+                toastr.info('Tính năng xuất Excel sẽ được triển khai sau');
+            });
+
+            // Refresh button
+            $('#refreshBtn').on('click', function() {
+                location.reload();
+            });
+        });
+
+        function viewReview(id) {
+            // TODO: Show review details modal
+            toastr.info('Xem chi tiết đánh giá ID: ' + id);
+        }
+
+        function respondToReview(id) {
+            // Get review data and populate modal
+            var row = $('#reviewsTable').DataTable().row(function(idx, data, node) {
+                return data[0] == id;
+            });
+            var data = row.data();
+
+            $('#reviewId').val(id);
+            $('#customerName').val(data[1].split('<')[0].trim());
+            $('#fieldName').val(data[2]);
+            $('#reviewDate').val(data[5]);
+            $('#reviewComment').val(data[4]);
+
+            // Display rating stars
+            var rating = parseInt(data[3].match(/\d+/)[0]);
+            var ratingHtml = '';
+            for (var i = 1; i <= 5; i++) {
+                if (i <= rating) {
+                    ratingHtml += '<i class="fas fa-star text-warning"></i>';
+                } else {
+                    ratingHtml += '<i class="far fa-star text-muted"></i>';
+                }
+            }
+            $('#ratingDisplay').html(ratingHtml + ' <span class="badge bg-primary">' + rating + '/5</span>');
+
+            $('#ownerResponse').val('');
+            $('#responseModal').modal('show');
+        }
+
+        function editResponse(id) {
+            // TODO: Load existing response and edit
+            toastr.info('Chỉnh sửa phản hồi cho đánh giá ID: ' + id);
+        }
+
+        function saveResponse() {
+            var reviewId = $('#reviewId').val();
+            var response = $('#ownerResponse').val();
+
+            if (!response.trim()) {
+                toastr.error('Vui lòng nhập phản hồi');
+                return;
+            }
+
+            // TODO: Send AJAX request to save response
+            $.ajax({
+                url: '@Url.Action("RespondToReview", "Owner")',
+                type: 'POST',
+                data: {
+                    reviewId: reviewId,
+                    response: response
+                },
+                success: function(result) {
+                    if (result.success) {
+                        toastr.success('Gửi phản hồi thành công');
+                        $('#responseModal').modal('hide');
+                        location.reload();
+                    } else {
+                        toastr.error(result.message || 'Có lỗi xảy ra');
+                    }
+                },
+                error: function() {
+                    toastr.error('Có lỗi xảy ra khi gửi phản hồi');
+                }
+            });
+        }
+
+        function deleteReview(id) {
+            if (confirm('Bạn có chắc chắn muốn xóa đánh giá này?')) {
+                // TODO: Send AJAX request to delete review
+                toastr.info('Xóa đánh giá ID: ' + id);
+            }
+        }
+    </script>
+}

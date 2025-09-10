@@ -1,0 +1,405 @@
+@model List<SportsFieldBookingManagementWebsite.Models.Booking>
+@{
+    ViewData["Title"] = "Quản lý lịch đặt";
+    Layout = "_OwnerLayout";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-primary">
+                <i class="fas fa-calendar-check me-2"></i>Quản lý lịch đặt
+            </h2>
+            <p class="text-muted">Xem và quản lý tất cả booking của sân bóng</p>
+            
+            <!-- Configuration Info -->
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Cấu hình tự động:</strong> 
+                Booking sẽ tự động xác nhận sau 30 phút nếu đã thanh toán online hoặc chọn chuyển khoản.
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">Trạng thái:</label>
+                    <select class="form-select" id="statusFilter">
+                        <option value="">Tất cả</option>
+                        <option value="PendingOwner">Chờ xác nhận</option>
+                        <option value="PendingPayment">Chờ thanh toán</option>
+                        <option value="Confirmed">Đã xác nhận</option>
+                        <option value="Cancelled">Đã hủy</option>
+                        <option value="Completed">Hoàn thành</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Sân:</label>
+                    <select class="form-select" id="fieldFilter">
+                        <option value="">Tất cả sân</option>
+                        @foreach (var field in Model.Select(b => b.Field).Distinct())
+                        {
+                            <option value="@field?.FieldId">@field?.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Từ ngày:</label>
+                    <input type="date" class="form-control" id="startDateFilter">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Đến ngày:</label>
+                    <input type="date" class="form-control" id="endDateFilter">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thống kê -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h4>@Model.Count</h4>
+                    <p class="mb-0">Tổng số booking</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h4>@Model.Count(b => b.Status == "PendingOwner")</h4>
+                    <p class="mb-0">Chờ xác nhận</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h4>@Model.Count(b => b.Status == "Confirmed")</h4>
+                    <p class="mb-0">Đã xác nhận</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h4>@Model.Where(b => b.Status == "Confirmed" || b.Status == "Completed").Sum(b => b.TotalPrice).ToString("N0")đ</h4>
+                    <p class="mb-0">Tổng doanh thu</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Danh sách booking -->
+    <div class="card shadow">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Danh sách booking</h6>
+        </div>
+        <div class="card-body">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="bookingsTable" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>Khách hàng</th>
+                                <th>Sân</th>
+                                <th>Thời gian</th>
+                                <th>Trạng thái</th>
+                                <th>Tổng tiền</th>
+                                <th>Phụ kiện</th>
+                                <th>Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var booking in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <div>
+                                            <strong>@booking.User?.FullName</strong><br>
+                                            <small class="text-muted">@booking.User?.PhoneNumber</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <strong>@booking.Field?.Name</strong><br>
+                                            <small class="text-muted">@booking.Field?.Location</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <strong>@booking.StartTime.ToString("dd/MM/yyyy")</strong><br>
+                                            <small class="text-muted">
+                                                @booking.StartTime.ToString("HH:mm") - @booking.EndTime.ToString("HH:mm")
+                                            </small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @{
+                                            var statusClass = booking.Status switch
+                                            {
+                                                "PendingPayment" => "bg-secondary",
+                                                "PendingOwner" => "bg-warning",
+                                                "Confirmed" => "bg-success",
+                                                "Cancelled" => "bg-danger",
+                                                "Completed" => "bg-info",
+                                                _ => "bg-secondary"
+                                            };
+                                            var statusText = booking.Status switch
+                                            {
+                                                "PendingPayment" => "Chờ thanh toán",
+                                                "PendingOwner" => "Chờ chủ sân xác nhận",
+                                                "Confirmed" => "Đã xác nhận",
+                                                "Cancelled" => "Đã hủy",
+                                                "Completed" => "Hoàn thành",
+                                                _ => booking.Status
+                                            };
+                                        }
+                                        <span class="badge @statusClass">@statusText</span>
+                                    </td>
+                                    <td class="text-primary fw-bold">
+                                        @booking.TotalPrice.ToString("N0")đ
+                                        @if (booking.Payments?.Any(p => p.Status == "Pending") == true)
+                                        {
+                                            <span class="badge bg-secondary ms-1">Chờ thu tiền</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (booking.BookingDetails?.Any() == true)
+                                        {
+                                            <ul class="list-unstyled mb-0">
+                                                @foreach (var detail in booking.BookingDetails)
+                                                {
+                                                    <li>
+                                                        <small>
+                                                            @detail.Accessory?.Name x @detail.Quantity
+                                                        </small>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted">Không có</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (booking.Status == "PendingOwner")
+                                        {
+                                            <div class="btn-group" role="group">
+                                                <form asp-action="ConfirmBooking" method="post" style="display: inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@booking.BookingId" />
+                                                    <button type="submit" class="btn btn-success btn-sm">
+                                                        <i class="fas fa-check"></i> Xác nhận
+                                                    </button>
+                                                </form>
+                                                <form asp-action="CancelBooking" method="post" style="display: inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@booking.BookingId" />
+                                                    <button type="submit" class="btn btn-danger btn-sm" 
+                                                            onclick="return confirmCancelBooking(@booking.BookingId, @(booking.BookingDetails?.Any() == true ? "true" : "false"))">
+                                                        <i class="fas fa-times"></i> Hủy
+                                                    </button>
+                                                </form>
+                                            </div>
+                                            <a href="@Url.Action("ViewBookingDetails", "Owner", new { id = booking.BookingId })"
+                                               class="btn btn-outline-info btn-sm">
+                                                <i class="fas fa-eye"></i> Chi tiết
+                                            </a>
+                                        }
+                                        else if (booking.Status == "Confirmed")
+                                        {
+                                            <div class="btn-group" role="group">
+                                                <form asp-action="CompleteBooking" method="post" style="display: inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@booking.BookingId" />
+                                                    <button type="submit" class="btn btn-info btn-sm" 
+                                                            onclick="return confirmCompleteBooking(@booking.BookingId, @(booking.BookingDetails?.Any() == true ? "true" : "false"))">
+                                                        <i class="fas fa-check-double"></i> Hoàn thành
+                                                    </button>
+                                                </form>
+                                                @if (booking.Payments?.Any(p => p.Status == "Pending") == true)
+                                                {
+                                                    <form asp-action="MarkPaymentReceived" method="post" style="display: inline;">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@booking.BookingId" />
+                                                        <button type="submit" class="btn btn-success btn-sm">
+                                                            <i class="fas fa-hand-holding-usd"></i> Đã nhận tiền
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </div>
+                                            <a href="@Url.Action("ViewBookingDetails", "Owner", new { id = booking.BookingId })"
+                                               class="btn btn-outline-info btn-sm">
+                                                <i class="fas fa-eye"></i> Chi tiết
+                                            </a>
+                                        }
+                                        else 
+                                        {
+                                            <a href="@Url.Action("ViewBookingDetails", "Owner", new { id = booking.BookingId })" 
+                                               class="btn btn-outline-info btn-sm">
+                                                <i class="fas fa-eye"></i> Chi tiết
+                                            </a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">Chưa có booking nào</h5>
+                    <p class="text-muted">Khi có khách đặt sân, bạn sẽ thấy thông tin ở đây.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chi tiết booking -->
+<div class="modal fade" id="bookingDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết booking</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="bookingDetailsContent">
+                <!-- Nội dung sẽ được load bằng AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Khởi tạo DataTable
+            const table = $('#bookingsTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json'
+                },
+                order: [[2, 'desc']], // Sắp xếp theo thời gian
+                pageLength: 25,
+                responsive: true
+            });
+
+            // Filter theo trạng thái
+            $('#statusFilter').on('change', function() {
+                const status = $(this).val();
+                if (status) {
+                    table.column(3).search(status).draw();
+                } else {
+                    table.column(3).search('').draw();
+                }
+            });
+
+            // Filter theo sân
+            $('#fieldFilter').on('change', function() {
+                const fieldId = $(this).val();
+                if (fieldId) {
+                    table.column(1).search(fieldId).draw();
+                } else {
+                    table.column(1).search('').draw();
+                }
+            });
+
+            // Filter theo ngày
+            $('#startDateFilter, #endDateFilter').on('change', function() {
+                const startDate = $('#startDateFilter').val();
+                const endDate = $('#endDateFilter').val();
+                
+                if (startDate || endDate) {
+                    // Custom filtering logic for dates
+                    $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                        const bookingDate = new Date(data[2].split('\n')[0]); // Lấy ngày từ cột thời gian
+                        
+                        if (startDate && endDate) {
+                            return bookingDate >= new Date(startDate) && bookingDate <= new Date(endDate);
+                        } else if (startDate) {
+                            return bookingDate >= new Date(startDate);
+                        } else if (endDate) {
+                            return bookingDate <= new Date(endDate);
+                        }
+                        return true;
+                    });
+                } else {
+                    $.fn.dataTable.ext.search.pop();
+                }
+                
+                table.draw();
+            });
+        });
+
+
+
+        function confirmCancelBooking(bookingId, hasAccessories) {
+            if (hasAccessories) {
+                return confirm('Bạn có chắc muốn hủy booking này? Phụ kiện đã được đặt sẽ được trả lại.');
+            } else {
+                return confirm('Bạn có chắc muốn hủy booking này?');
+            }
+        }
+
+        function confirmCompleteBooking(bookingId, hasAccessories) {
+            if (hasAccessories) {
+                return confirm('Bạn có chắc muốn hoàn thành booking này? Phụ kiện đã được đặt sẽ được trả lại.');
+            } else {
+                return confirm('Bạn có chắc muốn hoàn thành booking này?');
+            }
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(function() {
+            location.reload();
+        }, 30000);
+    </script>
+}
+
+<style>
+    .card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
+    }
+
+    .btn-group .btn {
+        margin-right: 2px;
+    }
+
+    .btn-group .btn:last-child {
+        margin-right: 0;
+    }
+
+    .table th {
+        background-color: #f8f9fa;
+        border-top: none;
+    }
+
+    .badge {
+        font-size: 0.8em;
+    }
+</style>

@@ -1,0 +1,370 @@
+@model SportsFieldBookingManagementWebsite.Models.Booking
+@{
+    ViewData["Title"] = "Chi tiết đặt lịch - SportField";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" />
+</head>
+<body>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="text-primary">
+                    <i class="fas fa-calendar-check me-2"></i>Chi tiết đặt lịch
+                </h2>
+                <div>
+                    <a href="/Profile" class="btn btn-outline-secondary me-2">
+                        <i class="fas fa-arrow-left me-2"></i>Quay lại
+                    </a>
+                    <a href="/" class="btn btn-outline-primary">
+                        <i class="fas fa-home me-2"></i>Trang chủ
+                    </a>
+                </div>
+            </div>
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <!-- Thông tin chính -->
+            <div class="row">
+                <!-- Thông tin đặt lịch -->
+                <div class="col-lg-8">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-info-circle me-2"></i>Thông tin đặt lịch
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold text-muted">Mã đặt lịch:</label>
+                                    <p class="mb-0 fs-5 text-primary">BK@(Model.BookingId.ToString("D3"))</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold text-muted">Trạng thái:</label>
+                                    <div class="mt-1">
+                                        @{
+                                            var statusClass = Model.Status switch
+                                            {
+                                                "Pending" => "bg-warning",
+                                                "Confirmed" => "bg-success",
+                                                "Cancelled" => "bg-danger",
+                                                "Completed" => "bg-info",
+                                                _ => "bg-secondary"
+                                            };
+                                            var statusText = Model.Status switch
+                                            {
+                                                "Pending" => "Chờ xác nhận",
+                                                "Confirmed" => "Đã xác nhận",
+                                                "Cancelled" => "Đã hủy",
+                                                "Completed" => "Hoàn thành",
+                                                _ => Model.Status
+                                            };
+                                        }
+                                        <span class="badge @statusClass fs-6">@statusText</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold text-muted">Ngày đặt:</label>
+                                    <p class="mb-0 fs-5">@Model.StartTime.ToString("dd/MM/yyyy")</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold text-muted">Thời gian:</label>
+                                    <p class="mb-0 fs-5">@Model.StartTime.ToString("HH:mm") - @Model.EndTime.ToString("HH:mm")</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold text-muted">Sân:</label>
+                                    <p class="mb-0 fs-5">@(Model.Field?.Name ?? "N/A")</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold text-muted">Địa điểm:</label>
+                                    <p class="mb-0 fs-5">@(Model.Field?.Location ?? "N/A")</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thông tin sân -->
+                    @if (Model.Field != null)
+                    {
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-futbol me-2"></i>Thông tin sân
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold text-muted">Loại sân:</label>
+                                        <p class="mb-0">@(Model.Field.FieldType ?? "N/A")</p>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold text-muted">Chất liệu:</label>
+                                        <p class="mb-0">@(Model.Field.SurfaceType ?? "N/A")</p>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold text-muted">Giá cố định:</label>
+                                        <p class="mb-0 text-primary fw-bold">Giá theo khung giờ</p>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold text-muted">Mô tả:</label>
+                                        <p class="mb-0">@(Model.Field.Description ?? "Không có mô tả")</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Phụ kiện -->
+                    @if (Model.BookingDetails?.Any() == true)
+                    {
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-header bg-warning text-dark">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-tools me-2"></i>Phụ kiện đã đặt
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Tên phụ kiện</th>
+                                                <th>Số lượng</th>
+                                                <th>Giá thuê</th>
+                                                <th>Thành tiền</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var detail in Model.BookingDetails)
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        <div class="d-flex align-items-center">
+                                                            <i class="fas fa-tools text-primary me-2"></i>
+                                                            <span>@(detail.Accessory?.Name ?? "Phụ kiện")</span>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-secondary">@detail.Quantity</span>
+                                                    </td>
+                                                    <td>@(detail.Accessory?.RentalPrice.ToString("N0") ?? "0")đ</td>
+                                                    <td class="text-primary fw-bold">@(detail.SubTotal.ToString("N0"))đ</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Ưu đãi -->
+                    @if (Model.Promotion != null)
+                    {
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-gift me-2"></i>Ưu đãi đã áp dụng
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold text-muted">Tên ưu đãi:</label>
+                                        <p class="mb-0">@Model.Promotion.Name</p>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold text-muted">Giảm giá:</label>
+                                        <p class="mb-0 text-success fw-bold">@Model.Promotion.DiscountPercentage%</p>
+                                    </div>
+                                    <div class="col-12 mb-3">
+                                        <label class="form-label fw-bold text-muted">Mô tả:</label>
+                                        <p class="mb-0">@Model.Promotion.Description</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Tóm tắt giá và hành động -->
+                <div class="col-lg-4">
+                    <!-- Tóm tắt giá -->
+                    <div class="card shadow-sm sticky-top" style="top: 20px;">
+                        <div class="card-header bg-primary text-white">
+                            <h6 class="mb-0">
+                                <i class="fas fa-calculator me-2"></i>Tóm tắt giá
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="price-breakdown">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Giá sân:</span>
+                                    <span class="fw-bold">Giá theo khung giờ</span>
+                                </div>
+                                
+                                @if (Model.BookingDetails?.Any() == true)
+                                {
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>Phụ kiện:</span>
+                                        <span class="fw-bold">@(Model.BookingDetails.Sum(bd => bd.SubTotal).ToString("N0"))đ</span>
+                                    </div>
+                                }
+                                
+                                @if (Model.Promotion != null)
+                                {
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>Ưu đãi:</span>
+                                        <span class="text-success fw-bold">-@(Model.Promotion.DiscountPercentage)%</span>
+                                    </div>
+                                }
+                                
+                                <hr>
+                                <div class="d-flex justify-content-between fw-bold fs-5">
+                                    <span>Tổng cộng:</span>
+                                    <span class="text-primary">@Model.TotalPrice.ToString("N0")đ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hành động -->
+                    <div class="card shadow-sm mt-3">
+                        <div class="card-header bg-secondary text-white">
+                            <h6 class="mb-0">
+                                <i class="fas fa-cogs me-2"></i>Hành động
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if (Model.Status == "Pending")
+                            {
+                                <form asp-controller="Booking" asp-action="Cancel" method="post" style="display: inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@Model.BookingId" />
+                                    <button type="submit" class="btn btn-danger w-100 mb-2" 
+                                            onclick="return confirm('Bạn có chắc muốn hủy đặt lịch này?')">
+                                        <i class="fas fa-times me-2"></i>Hủy đặt lịch
+                                    </button>
+                                </form>
+                            }
+                            
+                            @if (Model.Status == "Confirmed")
+                            {
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Đã xác nhận!</strong><br>
+                                    Vui lòng đến sân đúng giờ đã đặt.
+                                </div>
+                            }
+                            
+                            @if (Model.Status == "Completed")
+                            {
+                                <div class="alert alert-success">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    <strong>Đã hoàn thành!</strong><br>
+                                    Cảm ơn bạn đã sử dụng dịch vụ.
+                                </div>
+                            }
+                            
+                            @if (Model.Status == "Cancelled")
+                            {
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <strong>Đã hủy!</strong><br>
+                                    Đặt lịch này đã bị hủy.
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Hỗ trợ -->
+                    <div class="card shadow-sm mt-3">
+                        <div class="card-body">
+                            <h6 class="mb-3">Cần hỗ trợ?</h6>
+                            <div class="support-item mb-2">
+                                <i class="fas fa-phone text-primary me-2"></i>
+                                <span>Hotline: 1900-xxxx</span>
+                            </div>
+                            <div class="support-item mb-2">
+                                <i class="fas fa-envelope text-primary me-2"></i>
+                                <span>Email: support@example.com</span>
+                            </div>
+                            <div class="support-item">
+                                <i class="fas fa-clock text-primary me-2"></i>
+                                <span>8:00 - 22:00 (T2-CN)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+<style>
+    .card {
+        border-radius: 15px;
+        border: none;
+    }
+    
+    .card-header {
+        border-radius: 15px 15px 0 0 !important;
+        border: none;
+    }
+    
+    .price-breakdown {
+        font-size: 16px;
+    }
+    
+    .support-item {
+        font-size: 14px;
+    }
+    
+    .sticky-top {
+        z-index: 1020;
+    }
+    
+    .badge {
+        font-size: 0.9em;
+        padding: 8px 12px;
+    }
+    
+    .table th {
+        background-color: #f8f9fa;
+        border-top: none;
+        font-weight: 600;
+    }
+    
+    .alert {
+        border-radius: 10px;
+        border: none;
+    }
+</style>

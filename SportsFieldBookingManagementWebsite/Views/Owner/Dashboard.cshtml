@@ -1,0 +1,381 @@
+@model SportsFieldBookingManagementWebsite.ViewModels.OwnerDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard - Quản lý sân bóng";
+    Layout = "_OwnerLayout";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-primary">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </h2>
+            <p class="text-muted">Tổng quan tình hình kinh doanh của bạn</p>
+            
+            <!-- Configuration Info -->
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <i class="fas fa-cog me-2"></i>
+                <strong>Cấu hình tự động:</strong> 
+                Hệ thống sẽ tự động xác nhận booking sau 30 phút nếu đã thanh toán online hoặc chọn chuyển khoản.
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thống kê nhanh -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Tổng số sân
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalFields</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-futbol fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Booking hôm nay
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TodayBookings</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar-check fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Booking tháng này
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.MonthlyBookings</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Doanh thu tháng
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.MonthlyRevenue.ToString("N0")đ</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nút nhanh -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Thao tác nhanh</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <a href="@Url.Action("CreateField", "Owner")" class="btn btn-primary btn-block">
+                                <i class="fas fa-plus me-2"></i>Thêm sân mới
+                            </a>
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <a href="@Url.Action("CreatePromotion", "Owner")" class="btn btn-success btn-block">
+                                <i class="fas fa-gift me-2"></i>Tạo ưu đãi
+                            </a>
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <a href="@Url.Action("CreateAccessory", "Owner")" class="btn btn-info btn-block">
+                                <i class="fas fa-box me-2"></i>Thêm phụ kiện
+                            </a>
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <a href="@Url.Action("Community", "Owner")" class="btn btn-warning btn-block">
+                                <i class="fas fa-users me-2"></i>Xem community
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Booking mới -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Booking chờ xác nhận (đã thanh toán/COD/Bank)</h6>
+                    <a href="@Url.Action("Bookings", "Owner")" class="btn btn-sm btn-primary">
+                        Xem tất cả
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (Model.RecentBookings.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered" width="100%" cellspacing="0">
+                                <thead>
+                                    <tr>
+                                        <th>Khách hàng</th>
+                                        <th>Sân</th>
+                                        <th>Thời gian</th>
+                                        <th>Tổng tiền</th>
+                                        <th>Phương thức</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var booking in Model.RecentBookings)
+                                    {
+                                        <tr>
+                                            <td>@booking.User?.FullName</td>
+                                            <td>@booking.Field?.Name</td>
+                                            <td>
+                                                @booking.StartTime.ToString("dd/MM/yyyy HH:mm") - 
+                                                @booking.EndTime.ToString("HH:mm")
+                                            </td>
+                                                <td>@booking.TotalPrice.ToString("N0")đ</td>
+                                            <td>
+                                                @{
+                                                    var paymentMethod = "Chưa thanh toán";
+                                                    if (booking.Payments?.Any(p => p.Status == "Success") == true)
+                                                    {
+                                                        paymentMethod = "VNPay (Đã thanh toán)";
+                                                    }
+                                                    else if (booking.Payments?.Any(p => p.Status == "Pending") == true)
+                                                    {
+                                                        paymentMethod = "Chuyển khoản (Chờ xác nhận)";
+                                                    }
+                                                    else
+                                                    {
+                                                        paymentMethod = "Thanh toán tại sân (COD)";
+                                                    }
+                                                }
+                                                <span class="badge bg-info">@paymentMethod</span>
+                                            </td>
+                                            <td>
+                                                <form asp-action="ConfirmBooking" method="post" style="display: inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@booking.BookingId" />
+                                                    <button type="submit" class="btn btn-success btn-sm">
+                                                        <i class="fas fa-check"></i> Xác nhận
+                                                    </button>
+                                                </form>
+                                                <form asp-action="CancelBooking" method="post" style="display: inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@booking.BookingId" />
+                                                    <button type="submit" class="btn btn-danger btn-sm" 
+                                                            onclick="return confirmCancelBooking(@booking.BookingId, @(booking.BookingDetails?.Any() == true ? "true" : "false"))">
+                                                        <i class="fas fa-times"></i> Hủy
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center">Không có booking mới cần xác nhận</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Cảnh báo -->
+        <div class="col-xl-4 col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-warning">Cảnh báo</h6>
+                </div>
+                <div class="card-body">
+                    <!-- Phụ kiện hết hàng -->
+                    @if (Model.LowStockAccessories.Any())
+                    {
+                        <div class="alert alert-danger">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Phụ kiện sắp hết hàng
+                            </h6>
+                            <ul class="mb-0">
+                                @foreach (var accessory in Model.LowStockAccessories)
+                                {
+                                    <li>@accessory.Name: Còn @accessory.TotalQuantity</li>
+                                }
+                            </ul>
+                            <a href="@Url.Action("Accessories", "Owner")" class="btn btn-sm btn-danger mt-2">
+                                Kiểm tra kho
+                            </a>
+                        </div>
+                    }
+
+                    <!-- Đánh giá thấp -->
+                    @if (Model.LowRatingReviews.Any())
+                    {
+                        <div class="alert alert-warning">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-star me-2"></i>Đánh giá thấp cần chú ý
+                            </h6>
+                            <ul class="mb-0">
+                                @foreach (var review in Model.LowRatingReviews.Take(3))
+                                {
+                                    <li>@review.Field?.Name: @review.Rating sao</li>
+                                }
+                            </ul>
+                            <a href="@Url.Action("Reviews", "Owner")" class="btn btn-sm btn-warning mt-2">
+                                Xem đánh giá
+                            </a>
+                        </div>
+                    }
+
+                    <!-- Booking sắp hết thời gian -->
+                    @if (Model.UpcomingExpiredBookings.Any())
+                    {
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-clock me-2"></i>Booking sắp hết thời gian
+                            </h6>
+                            <ul class="mb-0">
+                                @foreach (var booking in Model.UpcomingExpiredBookings.Take(3))
+                                {
+                                    <li>@booking.Field?.Name: @booking.StartTime.ToString("HH:mm") - @booking.EndTime.ToString("HH:mm")</li>
+                                }
+                            </ul>
+                            <a href="@Url.Action("Bookings", "Owner")" class="btn btn-sm btn-info mt-2">
+                                Xem danh sách
+                            </a>
+                        </div>
+                    }
+
+                    <!-- Booking đã hết thời gian -->
+                    @if (Model.ExpiredBookings.Any())
+                    {
+                        <div class="alert alert-danger">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-exclamation-circle me-2"></i>Booking đã hết thời gian cần hoàn thành
+                            </h6>
+                            <ul class="mb-0">
+                                @foreach (var booking in Model.ExpiredBookings.Take(3))
+                                {
+                                    <li>@booking.Field?.Name: @booking.StartTime.ToString("HH:mm") - @booking.EndTime.ToString("HH:mm")</li>
+                                }
+                            </ul>
+                            <a href="@Url.Action("Bookings", "Owner")" class="btn btn-sm btn-danger mt-2">
+                                Hoàn thành ngay
+                            </a>
+                        </div>
+                    }
+
+                    @if (!Model.LowStockAccessories.Any() && !Model.LowRatingReviews.Any() && 
+                         !Model.UpcomingExpiredBookings.Any() && !Model.ExpiredBookings.Any())
+                    {
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            Tất cả đều ổn! Không có cảnh báo nào.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-refresh dashboard every 30 seconds
+        setInterval(function() {
+            location.reload();
+        }, 30000);
+
+        // Toast notifications for new bookings
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <text>
+            toastr.success('@TempData["SuccessMessage"]');
+            </text>
+        }
+
+        function confirmCancelBooking(bookingId, hasAccessories) {
+            if (hasAccessories) {
+                return confirm('Bạn có chắc muốn hủy booking này? Phụ kiện đã được đặt sẽ được trả lại.');
+            } else {
+                return confirm('Bạn có chắc muốn hủy booking này?');
+            }
+        }
+    </script>
+}
+
+<style>
+    .border-left-primary {
+        border-left: 0.25rem solid #4e73df !important;
+    }
+
+    .border-left-success {
+        border-left: 0.25rem solid #1cc88a !important;
+    }
+
+    .border-left-info {
+        border-left: 0.25rem solid #36b9cc !important;
+    }
+
+    .border-left-warning {
+        border-left: 0.25rem solid #f6c23e !important;
+    }
+
+    .text-gray-300 {
+        color: #dddfeb !important;
+    }
+
+    .text-gray-800 {
+        color: #5a5c69 !important;
+    }
+
+    .card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
+    }
+
+    .btn-block {
+        display: block;
+        width: 100%;
+    }
+</style>

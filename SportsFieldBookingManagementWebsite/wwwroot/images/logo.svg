@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60" width="200" height="60">
+  <!-- Background circle for ball -->
+  <circle cx="30" cy="30" r="25" fill="#667eea" stroke="#fff" stroke-width="2"/>
+  
+  <!-- Soccer ball pattern -->
+  <path d="M30 5 A25 25 0 0 1 55 30 A25 25 0 0 1 30 55 A25 25 0 0 1 5 30 A25 25 0 0 1 30 5" 
+        fill="none" stroke="#fff" stroke-width="1.5"/>
+  <path d="M30 5 L30 55 M5 30 L55 30" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="30" cy="30" r="8" fill="#fff" opacity="0.9"/>
+  
+  <!-- Text: SportField -->
+  <text x="70" y="25" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#667eea">Sport</text>
+  <text x="70" y="45" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#764ba2">Field</text>
+  
+  <!-- Decorative line -->
+  <line x1="65" y1="50" x2="140" y2="50" stroke="#667eea" stroke-width="2" opacity="0.6"/>
+</svg>
+
+
+
+

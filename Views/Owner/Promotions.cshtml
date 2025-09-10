@@ -1,0 +1,527 @@
+@model List<Promotion>
+@{
+    ViewData["Title"] = "Quản lý Khuyến mãi";
+    Layout = "_OwnerLayout";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-percentage me-2"></i>Quản lý Khuyến mãi
+            </h1>
+            <p class="text-muted">Quản lý các chương trình khuyến mãi và ưu đãi</p>
+        </div>
+        <a href="@Url.Action("CreatePromotion", "Owner")" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>Tạo Khuyến mãi
+        </a>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Tổng Khuyến mãi
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-percentage fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Đang hoạt động
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @Model.Count(p => p.IsActive && p.StartDate <= DateTime.Now && p.EndDate >= DateTime.Now)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Sắp hết hạn
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    @Model.Count(p => p.IsActive && p.EndDate <= DateTime.Now.AddDays(7) && p.EndDate >= DateTime.Now)
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-clock fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Giảm giá TB
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @(Model.Any() ? Model.Average(p => p.DiscountPercentage).ToString("F1") : "0")%
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-tags fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Bộ lọc</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">Trạng thái</label>
+                    <select id="statusFilter" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="active">Đang hoạt động</option>
+                        <option value="inactive">Không hoạt động</option>
+                        <option value="expired">Đã hết hạn</option>
+                        <option value="upcoming">Sắp diễn ra</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Loại khuyến mãi</label>
+                    <select id="typeFilter" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="Percentage">Giảm giá %</option>
+                        <option value="Fixed">Giảm giá cố định</option>
+                        <option value="Free">Miễn phí</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Giảm giá từ</label>
+                    <input type="number" id="minDiscountFilter" class="form-control" placeholder="0" min="0" max="100">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Giảm giá đến</label>
+                    <input type="number" id="maxDiscountFilter" class="form-control" placeholder="100" min="0" max="100">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Promotions Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">Danh sách Khuyến mãi</h6>
+            <div>
+                <button id="exportBtn" class="btn btn-success btn-sm me-2">
+                    <i class="fas fa-file-excel me-1"></i>Xuất Excel
+                </button>
+                <button id="refreshBtn" class="btn btn-info btn-sm">
+                    <i class="fas fa-sync-alt me-1"></i>Làm mới
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="promotionsTable" class="table table-bordered" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Mã</th>
+                            <th>Tên</th>
+                            <th>Loại</th>
+                            <th>Giảm giá</th>
+                            <th>Điều kiện</th>
+                            <th>Thời gian</th>
+                            <th>Trạng thái</th>
+                            <th>Sử dụng</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var promotion in Model)
+                        {
+                            var isActive = promotion.IsActive && promotion.StartDate <= DateTime.Now && promotion.EndDate >= DateTime.Now;
+                            var isExpired = promotion.EndDate < DateTime.Now;
+                            var isUpcoming = promotion.StartDate > DateTime.Now;
+                            
+                            <tr>
+                                <td>@promotion.PromotionId</td>
+                                <td>
+                                    <span class="badge bg-secondary">@promotion.Code</span>
+                                </td>
+                                <td>@promotion.Name</td>
+                                <td>
+                                    @if (promotion.DiscountPercentage > 0)
+                                    {
+                                        <span class="badge bg-primary">Giảm %</span>
+                                    }
+                                    else if (promotion.DiscountAmount > 0)
+                                    {
+                                        <span class="badge bg-info">Giảm tiền</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Miễn phí</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (promotion.DiscountPercentage > 0)
+                                    {
+                                        <span class="text-danger fw-bold">@promotion.DiscountPercentage%</span>
+                                    }
+                                    else if (promotion.DiscountAmount > 0)
+                                    {
+                                        <span class="text-danger fw-bold">@promotion.DiscountAmount.ToString("N0")đ</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-success fw-bold">100%</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (promotion.MinimumAmount > 0)
+                                    {
+                                        <small>Từ @promotion.MinimumAmount.ToString("N0")đ</small><br>
+                                    }
+                                    @if (promotion.MaximumDiscount > 0)
+                                    {
+                                        <small>Tối đa @promotion.MaximumDiscount.ToString("N0")đ</small>
+                                    }
+                                    else
+                                    {
+                                        <small>Không giới hạn</small>
+                                    }
+                                </td>
+                                <td>
+                                    <small>
+                                        <strong>Từ:</strong> @promotion.StartDate.ToString("dd/MM/yyyy")<br>
+                                        <strong>Đến:</strong> @promotion.EndDate.ToString("dd/MM/yyyy")
+                                    </small>
+                                </td>
+                                <td>
+                                    @if (isExpired)
+                                    {
+                                        <span class="badge bg-secondary">Hết hạn</span>
+                                    }
+                                    else if (isUpcoming)
+                                    {
+                                        <span class="badge bg-info">Sắp diễn ra</span>
+                                    }
+                                    else if (isActive)
+                                    {
+                                        <span class="badge bg-success">Đang hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">Không hoạt động</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">@promotion.UsageCount/@promotion.MaxUsage</span>
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-primary btn-sm" 
+                                                onclick="editPromotion(@promotion.PromotionId)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-info btn-sm" 
+                                                onclick="viewPromotion(@promotion.PromotionId)">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-warning btn-sm" 
+                                                onclick="togglePromotion(@promotion.PromotionId, @promotion.IsActive.ToString().ToLower())">
+                                            <i class="fas @(promotion.IsActive ? "fa-pause" : "fa-play")"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-danger btn-sm" 
+                                                onclick="deletePromotion(@promotion.PromotionId)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Promotions -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-success">
+                <i class="fas fa-check-circle me-2"></i>Khuyến mãi đang hoạt động
+            </h6>
+        </div>
+        <div class="card-body">
+            @{
+                var activePromotions = Model.Where(p => p.IsActive && p.StartDate <= DateTime.Now && p.EndDate >= DateTime.Now).ToList();
+            }
+            @if (activePromotions.Any())
+            {
+                <div class="row">
+                    @foreach (var promotion in activePromotions)
+                    {
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card border-success h-100">
+                                <div class="card-header bg-success text-white">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h6 class="mb-0">@promotion.Name</h6>
+                                        <span class="badge bg-light text-dark">@promotion.Code</span>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div class="text-center mb-3">
+                                        @if (promotion.DiscountPercentage > 0)
+                                        {
+                                            <h3 class="text-success fw-bold">@promotion.DiscountPercentage%</h3>
+                                            <small class="text-muted">Giảm giá</small>
+                                        }
+                                        else if (promotion.DiscountAmount > 0)
+                                        {
+                                            <h3 class="text-success fw-bold">@promotion.DiscountAmount.ToString("N0")đ</h3>
+                                            <small class="text-muted">Giảm giá</small>
+                                        }
+                                        else
+                                        {
+                                            <h3 class="text-success fw-bold">100%</h3>
+                                            <small class="text-muted">Miễn phí</small>
+                                        }
+                                    </div>
+                                    <ul class="list-unstyled mb-3">
+                                        <li class="mb-1">
+                                            <i class="fas fa-calendar text-muted me-2"></i>
+                                            <small>@promotion.StartDate.ToString("dd/MM") - @promotion.EndDate.ToString("dd/MM")</small>
+                                        </li>
+                                        <li class="mb-1">
+                                            <i class="fas fa-users text-muted me-2"></i>
+                                            <small>@promotion.UsageCount/@promotion.MaxUsage lần sử dụng</small>
+                                        </li>
+                                        @if (promotion.MinimumAmount > 0)
+                                        {
+                                            <li class="mb-1">
+                                                <i class="fas fa-info-circle text-muted me-2"></i>
+                                                <small>Từ @promotion.MinimumAmount.ToString("N0")đ</small>
+                                            </li>
+                                        }
+                                    </ul>
+                                    <div class="d-grid">
+                                        <button type="button" class="btn btn-outline-success btn-sm" 
+                                                onclick="editPromotion(@promotion.PromotionId)">
+                                            <i class="fas fa-edit me-1"></i>Chỉnh sửa
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Hiện tại không có khuyến mãi nào đang hoạt động.
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Expiring Soon Alerts -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>Cảnh báo Khuyến mãi sắp hết hạn
+            </h6>
+        </div>
+        <div class="card-body">
+            @{
+                var expiringPromotions = Model.Where(p => p.IsActive && p.EndDate <= DateTime.Now.AddDays(7) && p.EndDate >= DateTime.Now).ToList();
+            }
+            @if (expiringPromotions.Any())
+            {
+                <div class="alert alert-warning">
+                    <strong>Chú ý:</strong> Có @expiringPromotions.Count khuyến mãi sắp hết hạn trong 7 ngày tới.
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-warning">
+                        <thead>
+                            <tr>
+                                <th>Tên khuyến mãi</th>
+                                <th>Mã</th>
+                                <th>Hết hạn</th>
+                                <th>Còn lại</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var promotion in expiringPromotions)
+                            {
+                                var daysLeft = (promotion.EndDate - DateTime.Now).Days;
+                                <tr>
+                                    <td>@promotion.Name</td>
+                                    <td><span class="badge bg-secondary">@promotion.Code</span></td>
+                                    <td>@promotion.EndDate.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        <span class="badge @(daysLeft <= 1 ? "bg-danger" : "bg-warning")">
+                                            @daysLeft ngày
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-warning btn-sm" 
+                                                onclick="extendPromotion(@promotion.PromotionId)">
+                                            <i class="fas fa-clock me-1"></i>Gia hạn
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Không có khuyến mãi nào sắp hết hạn!
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Initialize DataTable
+            var table = $('#promotionsTable').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json'
+                },
+                pageLength: 25,
+                order: [[0, 'desc']]
+            });
+
+            // Filters
+            $('#statusFilter, #typeFilter').on('change', function() {
+                applyFilters();
+            });
+
+            $('#minDiscountFilter, #maxDiscountFilter').on('input', function() {
+                applyFilters();
+            });
+
+            function applyFilters() {
+                var statusFilter = $('#statusFilter').val();
+                var typeFilter = $('#typeFilter').val();
+                var minDiscount = $('#minDiscountFilter').val();
+                var maxDiscount = $('#maxDiscountFilter').val();
+
+                table.draw();
+            }
+
+            // Custom filtering function
+            $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                var statusFilter = $('#statusFilter').val();
+                var typeFilter = $('#typeFilter').val();
+                var minDiscount = $('#minDiscountFilter').val();
+                var maxDiscount = $('#maxDiscountFilter').val();
+
+                var status = data[7];
+                var type = data[3];
+                var discount = parseFloat(data[4].replace(/[^\d.]/g, ''));
+
+                // Status filter
+                if (statusFilter === 'active' && !status.includes('Đang hoạt động')) return false;
+                if (statusFilter === 'inactive' && !status.includes('Không hoạt động')) return false;
+                if (statusFilter === 'expired' && !status.includes('Hết hạn')) return false;
+                if (statusFilter === 'upcoming' && !status.includes('Sắp diễn ra')) return false;
+
+                // Type filter
+                if (typeFilter === 'Percentage' && !type.includes('Giảm %')) return false;
+                if (typeFilter === 'Fixed' && !type.includes('Giảm tiền')) return false;
+                if (typeFilter === 'Free' && !type.includes('Miễn phí')) return false;
+
+                // Discount filter
+                if (minDiscount && discount < parseFloat(minDiscount)) return false;
+                if (maxDiscount && discount > parseFloat(maxDiscount)) return false;
+
+                return true;
+            });
+
+            // Export button
+            $('#exportBtn').on('click', function() {
+                // TODO: Implement Excel export
+                toastr.info('Tính năng xuất Excel sẽ được triển khai sau');
+            });
+
+            // Refresh button
+            $('#refreshBtn').on('click', function() {
+                location.reload();
+            });
+        });
+
+        function editPromotion(id) {
+            // TODO: Redirect to edit page
+            window.location.href = '@Url.Action("EditPromotion", "Owner")/' + id;
+        }
+
+        function viewPromotion(id) {
+            // TODO: Show promotion details modal
+            toastr.info('Xem chi tiết khuyến mãi ID: ' + id);
+        }
+
+        function togglePromotion(id, currentStatus) {
+            var action = currentStatus === 'true' ? 'tạm dừng' : 'kích hoạt';
+            if (confirm('Bạn có chắc chắn muốn ' + action + ' khuyến mãi này?')) {
+                // TODO: Send AJAX request to toggle promotion
+                toastr.info('Thay đổi trạng thái khuyến mãi ID: ' + id);
+            }
+        }
+
+        function deletePromotion(id) {
+            if (confirm('Bạn có chắc chắn muốn xóa khuyến mãi này?')) {
+                // TODO: Send AJAX request to delete promotion
+                toastr.info('Xóa khuyến mãi ID: ' + id);
+            }
+        }
+
+        function extendPromotion(id) {
+            // TODO: Show extend promotion modal
+            toastr.info('Gia hạn khuyến mãi ID: ' + id);
+        }
+    </script>
+}

@@ -1,0 +1,699 @@
+@model List<Accessory>
+@{
+    ViewData["Title"] = "Quản lý Phụ kiện";
+    Layout = "_OwnerLayout";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="@Url.Action("Index", "Owner")" class="btn btn-outline-secondary me-3">
+                <i class="fas fa-arrow-left me-2"></i>Quay lại
+            </a>
+        </div>
+        <div class="text-center">
+            <h1 class="h2 mb-1 text-gray-800">Quản lý Phụ kiện</h1>
+            <p class="text-muted mb-0">Quản lý phụ kiện cho thuê tại các sân bóng</p>
+        </div>
+        <div>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addAccessoryModal">
+                <i class="fas fa-plus me-2"></i>Thêm Phụ kiện
+            </button>
+        </div>
+    </div>
+
+    <!-- Search and Filter Section -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Tìm kiếm</label>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Tên phụ kiện...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Sân bóng</label>
+                    <select id="fieldFilter" class="form-select">
+                        <option value="">Tất cả sân</option>
+                        @foreach (var fieldName in Model
+                               .SelectMany(a => a.FieldAccessories != null 
+                                   ? a.FieldAccessories.Select(fa => fa.Field?.Name)
+                                   : new List<string>())
+                               .Where(n => !string.IsNullOrEmpty(n))
+                               .Distinct())
+                        {
+                            <option value="@fieldName">@fieldName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Trạng thái tồn kho</label>
+                    <select id="stockFilter" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="available">Có sẵn</option>
+                        <option value="low">Sắp hết (≤5)</option>
+                        <option value="out">Hết hàng</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="button" id="clearFilters" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-times me-1"></i>Xóa bộ lọc
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accessories Grid -->
+    <div class="row" id="accessoriesGrid">
+                        @foreach (var accessory in Model)
+        {
+            <div class="col-lg-4 col-md-6 mb-4 accessory-card" 
+                 data-name="@accessory.Name?.ToLower()" 
+                 data-field="@string.Join(",", (accessory.FieldAccessories != null ? accessory.FieldAccessories.Select(fa => fa.Field?.Name?.ToLower()) : new List<string>()))"
+                 data-quantity="@accessory.TotalQuantity">
+                <div class="card h-100 shadow-sm">
+                    <!-- Availability Badge -->
+                    <div class="position-absolute top-0 end-0 m-2">
+                        @if (accessory.TotalQuantity > 0)
+                        {
+                            <span class="badge bg-success">Có sẵn</span>
+                        }
+                        else
+                                    {
+                                        <span class="badge bg-danger">Hết hàng</span>
+                                    }
+                    </div>
+
+                    <!-- Image Area -->
+                    <div class="accessory-image-container">
+                        @if (!string.IsNullOrEmpty(accessory.ImageUrl))
+                        {
+                            <img src="@accessory.ImageUrl" class="card-img-top accessory-image" alt="@accessory.Name">
+                        }
+                        else
+                        {
+                            <div class="accessory-placeholder">
+                                <i class="fas fa-basketball-ball fa-3x text-muted"></i>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="card-body d-flex flex-column">
+                        <!-- Title -->
+                        <h5 class="card-title fw-bold mb-2">@accessory.Name</h5>
+                        
+                        <!-- Description -->
+                        <p class="card-text text-muted small mb-3">
+                            <em>Phụ kiện chất lượng cao cho thuê</em>
+                        </p>
+
+                        <!-- Category Tag -->
+                        <div class="mb-3">
+                            <span class="badge bg-primary rounded-pill">Phụ kiện</span>
+                        </div>
+
+                        <!-- Rental Price per Match -->
+                        <div class="mb-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <small class="text-muted d-block">Giá thuê theo trận</small>
+                                <span class="fw-bold text-success fs-5">@accessory.RentalPrice.ToString("N0")₫</span>
+                            </div>
+                        </div>
+
+                        <!-- Quantity -->
+                        <div class="mb-3">
+                            <small class="text-muted">Số lượng:</small>
+                            <span class="fw-bold @(accessory.TotalQuantity <= 5 ? "text-warning" : "text-success")">
+                                @accessory.TotalQuantity
+                            </span>
+                        </div>
+
+                        <!-- Available Locations -->
+                        <div class="mb-3">
+                            <small class="text-muted d-block mb-2">Có tại sân:</small>
+                            @if (accessory.FieldAccessories != null && accessory.FieldAccessories.Any(fa => fa.Field != null))
+                            {
+                                foreach (var fa in accessory.FieldAccessories.Where(fa => fa.Field != null))
+                                {
+                                    <span class="badge bg-info me-1">@fa.Field.Name</span>
+                                }
+                                    }
+                                    else
+                                    {
+                                <span class="badge bg-secondary">Chưa gán sân</span>
+                            }
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="mt-auto">
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm flex-fill" 
+                                                onclick="editAccessory(@accessory.AccessoryId)">
+                                    <i class="fas fa-edit me-1"></i>Sửa
+                                        </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm" 
+                                                onclick="deleteAccessory(@accessory.AccessoryId)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Empty State -->
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="fas fa-basketball-ball fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">Chưa có phụ kiện nào</h5>
+            <p class="text-muted">Hãy thêm phụ kiện đầu tiên để bắt đầu!</p>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addAccessoryModal">
+                <i class="fas fa-plus me-2"></i>Thêm phụ kiện đầu tiên
+            </button>
+        </div>
+    }
+</div>
+
+<!-- Add Accessory Modal -->
+<div class="modal fade" id="addAccessoryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm phụ kiện mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+            <div class="modal-body">
+                <p class="text-muted mb-3">Điền thông tin chi tiết về phụ kiện cho thuê</p>
+                
+                <form id="addAccessoryForm">
+                    @Html.AntiForgeryToken()
+                <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label class="form-label">Tên phụ kiện <span class="text-danger">*</span></label>
+                                <input type="text" id="accessoryName" class="form-control" placeholder="VD: Bóng đá FIFA Quality" required>
+                                    </div>
+                                </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Số lượng <span class="text-danger">*</span></label>
+                                <input type="number" id="TotalQuantity" name="TotalQuantity" class="form-control" value="1" min="1" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Mô tả</label>
+                        <textarea id="accessoryDescription" class="form-control" rows="3" 
+                                  placeholder="Mô tả chi tiết về phụ kiện..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">URL hình ảnh</label>
+                        <input type="url" id="accessoryImageUrl" class="form-control" 
+                               placeholder="https://example.com/image.jpg">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Giá thuê trên trận (VNĐ) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" id="rentalPricePerMatch" class="form-control" value="0" min="0" required>
+                            <span class="input-group-text">VNĐ</span>
+                        </div>
+                        <div class="form-text">Giá thuê cho mỗi trận đấu, hết trận sẽ trả lại</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Có tại các sân <span class="text-danger">*</span></label>
+                        <div id="fieldsContainer" class="row">
+                            <!-- Fields will be loaded dynamically -->
+                        </div>
+                        <div class="text-danger small" id="fieldValidationError" style="display: none;">
+                            Vui lòng chọn ít nhất một sân
+                        </div>
+                    </div>
+                </form>
+                </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-dark" onclick="addAccessory()">Thêm phụ kiện</button>
+                </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Adjustment Modal -->
+<div class="modal fade" id="stockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Điều chỉnh Tồn kho</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="stockForm">
+                    <input type="hidden" id="accessoryId" name="accessoryId">
+                    <div class="mb-3">
+                        <label class="form-label">Tên phụ kiện</label>
+                        <input type="text" id="accessoryName" class="form-control" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tồn kho hiện tại</label>
+                        <input type="number" id="currentStock" class="form-control" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Số lượng thay đổi</label>
+                        <input type="number" id="stockChange" class="form-control" 
+                               placeholder="Nhập số dương để tăng, số âm để giảm">
+                        <div class="form-text">Ví dụ: +10 để tăng 10, -5 để giảm 5</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ghi chú</label>
+                        <textarea id="stockNote" class="form-control" rows="3" 
+                                  placeholder="Lý do điều chỉnh tồn kho"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveStockAdjustment()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Load fields when modal opens
+            $('#addAccessoryModal').on('show.bs.modal', function() {
+                loadOwnerFields();
+            });
+
+            // Search and filter functionality
+            $('#searchInput, #fieldFilter, #stockFilter').on('input change', function() {
+                filterAccessories();
+            });
+
+            // Clear filters
+            $('#clearFilters').on('click', function() {
+                $('#searchInput').val('');
+                $('#fieldFilter').val('');
+                $('#stockFilter').val('');
+                filterAccessories();
+            });
+
+            function filterAccessories() {
+                const searchTerm = $('#searchInput').val().toLowerCase();
+                const fieldFilter = $('#fieldFilter').val().toLowerCase();
+                const stockFilter = $('#stockFilter').val();
+
+                $('.accessory-card').each(function() {
+                    const card = $(this);
+                    const name = card.data('name') || '';
+                    const field = card.data('field') || '';
+                    const quantity = parseInt(card.data('quantity')) || 0;
+
+                    const matchesSearch = name.includes(searchTerm);
+                    const matchesField = !fieldFilter || field.includes(fieldFilter);
+                    
+                    let matchesStock = true;
+                    if (stockFilter === 'available') matchesStock = quantity > 0;
+                    else if (stockFilter === 'low') matchesStock = quantity <= 5 && quantity > 0;
+                    else if (stockFilter === 'out') matchesStock = quantity === 0;
+
+                    if (matchesSearch && matchesField && matchesStock) {
+                        card.show();
+                    } else {
+                        card.hide();
+                    }
+                });
+            }
+
+            async function loadOwnerFields() {
+                try {
+                    const response = await fetch('@Url.Action("GetOwnerFields", "Owner")');
+                    if (response.ok) {
+                        const fields = await response.json();
+                        renderFields(fields);
+                    } else {
+                        console.error('Failed to load fields');
+                        // Fallback to hardcoded fields if API fails
+                        renderFields([
+                            { fieldId: 1, name: "Sân Bóng Thiên Long" },
+                            { fieldId: 2, name: "Sân Cỏ Nhân Tạo Hòa Bình" },
+                            { fieldId: 3, name: "Sân Bóng Đá Vinhomes" },
+                            { fieldId: 4, name: "Sân Mini Đại Nam" },
+                            { fieldId: 5, name: "Sân Futsal Champions" },
+                            { fieldId: 6, name: "Sân Mini Sài Gòn FC" }
+                        ]);
+                    }
+                } catch (error) {
+                    console.error('Error loading fields:', error);
+                    // Fallback to hardcoded fields
+                    renderFields([
+                        { fieldId: 1, name: "Sân Bóng Thiên Long" },
+                        { fieldId: 2, name: "Sân Cỏ Nhân Tạo Hòa Bình" },
+                        { fieldId: 3, name: "Sân Bóng Đá Vinhomes" },
+                        { fieldId: 4, name: "Sân Mini Đại Nam" },
+                        { fieldId: 5, name: "Sân Futsal Champions" },
+                        { fieldId: 6, name: "Sân Mini Sài Gòn FC" }
+                    ]);
+                }
+            }
+
+            function renderFields(fields) {
+                const container = $('#fieldsContainer');
+                container.empty();
+
+                const midPoint = Math.ceil(fields.length / 2);
+                const leftFields = fields.slice(0, midPoint);
+                const rightFields = fields.slice(midPoint);
+
+                // Left column
+                const leftCol = $('<div class="col-md-6"></div>');
+                leftFields.forEach(field => {
+                    leftCol.append(`
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="field${field.fieldId}" value="${field.fieldId}" data-name="${field.name}">
+                            <label class="form-check-label" for="field${field.fieldId}">${field.name}</label>
+                        </div>
+                    `);
+                });
+
+                // Right column
+                const rightCol = $('<div class="col-md-6"></div>');
+                rightFields.forEach(field => {
+                    rightCol.append(`
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="field${field.fieldId}" value="${field.fieldId}" data-name="${field.name}">
+                            <label class="form-check-label" for="field${field.fieldId}">${field.name}</label>
+                        </div>
+                    `);
+                });
+
+                container.append(leftCol, rightCol);
+            }
+        });
+
+        function addAccessory() {
+            // Validate form
+            if (!validateAddAccessoryForm()) {
+                return;
+            }
+
+            // Get form data
+            const formData = {
+                name: $('#accessoryName').val(),
+                description: $('#accessoryDescription').val(),
+                imageUrl: $('#accessoryImageUrl').val(),
+                rentalPrice: $('#rentalPricePerMatch').val(),
+                TotalQuantity: $('#TotalQuantity').val(),
+                fieldIds: getSelectedFields().map(f => f.fieldId)
+            };
+
+            // Get CSRF token
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            // Send AJAX request to create accessory
+            $.ajax({
+                url: '@Url.Action("CreateAccessoryAjax", "Owner")',
+                type: 'POST',
+                data: {
+                    ...formData,
+                    __RequestVerificationToken: token
+                },
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success(response.message || 'Thêm phụ kiện thành công!');
+                        $('#addAccessoryModal').modal('hide');
+                        
+                        // Reset form
+                        $('#addAccessoryForm')[0].reset();
+                        
+                        // Reload page to show new accessory
+                        setTimeout(() => {
+                            location.reload();
+                        }, 1000);
+                    } else {
+                        toastr.error(response.message || 'Có lỗi xảy ra khi thêm phụ kiện');
+                        if (response.errors && response.errors.length > 0) {
+                            console.log('Validation errors:', response.errors);
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error:', xhr, status, error);
+                    toastr.error('Có lỗi xảy ra khi thêm phụ kiện: ' + error);
+                }
+            });
+        }
+
+        function validateAddAccessoryForm() {
+            let isValid = true;
+            
+            // Check required fields
+            if (!$('#accessoryName').val().trim()) {
+                toastr.error('Vui lòng nhập tên phụ kiện');
+                isValid = false;
+            }
+            
+            if (!$('#rentalPricePerMatch').val() || $('#rentalPricePerMatch').val() <= 0) {
+                toastr.error('Vui lòng nhập giá thuê trên trận');
+                isValid = false;
+            }
+            
+            if (!$('#TotalQuantity').val() || $('#TotalQuantity').val() <= 0) {
+                toastr.error('Vui lòng nhập số lượng');
+                isValid = false;
+            }
+            
+            // Check if at least one field is selected
+            const selectedFields = getSelectedFields();
+            if (selectedFields.length === 0) {
+                $('#fieldValidationError').show();
+                toastr.error('Vui lòng chọn ít nhất một sân');
+                isValid = false;
+            } else {
+                $('#fieldValidationError').hide();
+            }
+            
+            return isValid;
+        }
+
+        function getSelectedFields() {
+            const fields = [];
+            $('input[type="checkbox"]:checked').each(function() {
+                fields.push({
+                    fieldId: $(this).val(),
+                    name: $(this).data('name')
+                });
+            });
+            return fields;
+        }
+
+        function editAccessory(id) {
+            window.location.href = '@Url.Action("EditAccessory", "Owner")/' + id;
+        }
+
+        function adjustStock(id) {
+            // Get accessory data and populate modal
+            var row = $('#accessoriesTable').DataTable().row(function(idx, data, node) {
+                return data[0] == id;
+            });
+            var data = row.data();
+
+            $('#accessoryId').val(id);
+            $('#accessoryName').val(data[1]);
+            $('#currentStock').val(data[2]);
+            $('#stockChange').val('');
+            $('#stockNote').val('');
+
+            $('#stockModal').modal('show');
+        }
+
+        function saveStockAdjustment() {
+            var accessoryId = $('#accessoryId').val();
+            var stockChange = $('#stockChange').val();
+            var note = $('#stockNote').val();
+
+            if (!stockChange) {
+                toastr.error('Vui lòng nhập số lượng thay đổi');
+                return;
+            }
+
+            // TODO: Send AJAX request to update stock
+            $.ajax({
+                url: '@Url.Action("AdjustStock", "Owner")',
+                type: 'POST',
+                data: {
+                    accessoryId: accessoryId,
+                    stockChange: stockChange,
+                    note: note
+                },
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success('Cập nhật tồn kho thành công');
+                        $('#stockModal').modal('hide');
+                        location.reload();
+                    } else {
+                        toastr.error(response.message || 'Có lỗi xảy ra');
+                    }
+                },
+                error: function() {
+                    toastr.error('Có lỗi xảy ra khi cập nhật tồn kho');
+                }
+            });
+        }
+
+        function deleteAccessory(id) {
+            if (confirm('Bạn có chắc chắn muốn ẩn phụ kiện này? Phụ kiện sẽ không hiển thị nữa nhưng vẫn được lưu trong hệ thống.')) {
+                // Get CSRF token
+                const token = $('input[name="__RequestVerificationToken"]').val();
+                
+                $.ajax({
+                    url: '@Url.Action("DeleteAccessory", "Owner")',
+                    type: 'POST',
+                    data: {
+                        id: id,
+                        __RequestVerificationToken: token
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            toastr.success(response.message);
+                            // Reload page to refresh the list
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);
+                        } else {
+                            toastr.error(response.message || 'Có lỗi xảy ra khi xóa phụ kiện');
+                        }
+                    },
+                    error: function() {
+                        toastr.error('Có lỗi xảy ra khi xóa phụ kiện');
+                    }
+                });
+            }
+        }
+    </script>
+}
+
+<style>
+    .accessory-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .accessory-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+    }
+
+    .accessory-image-container {
+        height: 200px;
+        overflow: hidden;
+        position: relative;
+        background-color: #f8f9fa;
+    }
+
+    .accessory-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .accessory-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .accessory-card:hover .accessory-image {
+        transform: scale(1.05);
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .card-title {
+        font-size: 1.1rem;
+        line-height: 1.3;
+        min-height: 2.6rem;
+    }
+
+    .badge {
+        font-size: 0.75rem;
+        padding: 0.5em 0.75em;
+    }
+
+    .btn-sm {
+        font-size: 0.875rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .text-success {
+        color: #28a745 !important;
+    }
+
+    .text-warning {
+        color: #ffc107 !important;
+    }
+
+    .text-muted {
+        color: #6c757d !important;
+    }
+
+    .small {
+        font-size: 0.875rem;
+    }
+
+    .fw-bold {
+        font-weight: 600 !important;
+    }
+
+    .mt-auto {
+        margin-top: auto !important;
+    }
+
+    .d-flex.flex-column {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .bg-light {
+        background-color: #f8f9fa !important;
+    }
+
+    .position-absolute {
+        position: absolute !important;
+    }
+
+    .top-0 {
+        top: 0 !important;
+    }
+
+    .end-0 {
+        right: 0 !important;
+    }
+
+    .m-2 {
+        margin: 0.5rem !important;
+    }
+
+    .fs-5 {
+        font-size: 1.25rem !important;
+    }
+
+    .modal-lg {
+        max-width: 800px;
+    }
+</style>
